@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mi Espacio" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FDF8F5" />
+  <link id="app-icon-link" rel="icon" type="image/png" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" />
+  <link id="manifest-link" rel="manifest" />
+  <title>Mi Espacio ✨ Digital Planner</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+          },
+          colors: {
+            cream: '#FFFBF7',
+            blush: {
+              50: '#FFF5F7',
+              100: '#FFE4EA',
+              200: '#FECDD8',
+              300: '#FDA4B8',
+              400: '#FB7192',
+              500: '#F43F6E',
+            },
+            lavender: {
+              50: '#F8F6FF',
+              100: '#EFEAFF',
+              200: '#DFD5FF',
+              400: '#A78BFA',
+              500: '#8B5CF6',
+            },
+            sage: {
+              50: '#F4F9F6',
+              100: '#E2F0E8',
+              500: '#4E9A74',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F7F1EE;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Ocultar barra de desplazamiento manteniendo scroll fluido */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Control estricto de pestañas antes y después de Tailwind */
+    .tab-panel {
+      display: none !important;
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    .tab-panel.is-active {
+      display: block !important;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Efecto sacudida para PIN incorrecto */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    /* Micro-animaciones aesthetic para stickers y vasitos */
+    @keyframes popSticker {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popSticker 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-once {
+      animation: spinOnce 0.45s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6 text-stone-700">
+
+  <!-- CONTENEDOR PRINCIPAL TIPO APP MÓVIL -->
+  <div id="app-shell" class="w-full max-w-md min-h-screen sm:min-h-[820px] sm:max-h-[880px] bg-cream sm:rounded-[2.5rem] sm:shadow-2xl sm:border sm:border-blush-100 flex flex-col relative overflow-hidden">
+
+    <!-- ==================== PANTALLA DE BLOQUEO PIN ==================== -->
+    <div id="lock-screen" class="absolute inset-0 z-50 bg-gradient-to-b from-blush-50 via-cream to-lavender-50 flex flex-col justify-between p-8 text-center">
+      <div class="pt-8">
+        <div class="w-16 h-16 mx-auto bg-white rounded-3xl shadow-sm border border-blush-100 flex items-center justify-center text-blush-400 mb-4">
+          <i data-lucide="sparkles" class="w-8 h-8"></i>
+        </div>
+        <h1 class="font-serif text-2xl text-stone-800">Mi Espacio Privado</h1>
+        <p id="pin-subtitle" class="text-sm text-stone-500 mt-1">Ingresa tu PIN de 4 dígitos</p>
+      </div>
+
+      <!-- Indicadores de puntos del PIN -->
+      <div class="my-4">
+        <div id="pin-dots" class="flex justify-center gap-4 mb-3">
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-blush-300 transition-all"></span>
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-blush-300 transition-all"></span>
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-blush-300 transition-all"></span>
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-blush-300 transition-all"></span>
+        </div>
+        <p id="pin-error" class="text-xs text-blush-500 h-4 font-medium"></p>
+      </div>
+
+      <!-- Teclado numérico -->
+      <div class="grid grid-cols-3 gap-3 max-w-[260px] mx-auto w-full">
+        <button onclick="enterPinDigit('1')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">1</button>
+        <button onclick="enterPinDigit('2')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">2</button>
+        <button onclick="enterPinDigit('3')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">3</button>
+        <button onclick="enterPinDigit('4')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">4</button>
+        <button onclick="enterPinDigit('5')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">5</button>
+        <button onclick="enterPinDigit('6')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">6</button>
+        <button onclick="enterPinDigit('7')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">7</button>
+        <button onclick="enterPinDigit('8')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">8</button>
+        <button onclick="enterPinDigit('9')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">9</button>
+        <div aria-hidden="true"></div>
+        <button onclick="enterPinDigit('0')" class="pin-btn h-14 rounded-2xl bg-white/80 hover:bg-white active:scale-95 shadow-sm border border-blush-100 text-lg font-semibold text-stone-700 transition">0</button>
+        <button onclick="deletePinDigit()" class="h-14 rounded-2xl flex items-center justify-center text-stone-500 hover:text-stone-800 active:scale-95 transition">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="pb-4"></div>
+    </div>
+
+    <!-- ==================== ENCABEZADO SUPERIOR ==================== -->
+    <header class="px-5 pt-5 pb-3 bg-cream/90 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between border-b border-blush-100/60">
+      <div>
+        <p id="header-date" class="text-[11px] font-medium uppercase tracking-wider text-blush-400"></p>
+        <h1 id="header-title" class="font-serif text-xl text-stone-800">Hola, Bella ✨</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="lockNow()" title="Bloquear pantalla" class="p-2.5 rounded-2xl bg-white border border-blush-100 text-stone-500 hover:text-blush-500 transition shadow-xs">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+        </button>
+        <button onclick="openSettingsModal()" title="Ajustes y privacidad" class="p-2.5 rounded-2xl bg-white border border-blush-100 text-stone-500 hover:text-blush-500 transition shadow-xs">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== CONTENIDO PRINCIPAL (SCROLLABLE) ==================== -->
+    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar px-5 pt-4 pb-28 space-y-5">
+
+      <!-- ==================== PESTAÑA 1: INICIO / RESUMEN ==================== -->
+      <section id="tab-home" style="display: block;" class="tab-panel is-active space-y-5">
+        <!-- Tarjeta de frase motivacional -->
+        <div class="p-4 rounded-3xl bg-gradient-to-r from-blush-100/80 via-blush-50 to-lavender-100/70 border border-blush-200/50 relative overflow-hidden">
+          <div class="flex items-center justify-between gap-3">
+            <p id="daily-quote" class="font-serif italic text-stone-700 text-sm leading-relaxed">
+              "Florece a tu propio ritmo; cada día es una nueva oportunidad para consentirte."
+            </p>
+            <button onclick="nextQuote()" class="p-2 rounded-xl bg-white/70 hover:bg-white text-blush-400 shrink-0 transition" title="Cambiar frase">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumen rápido del ciclo -->
+        <div onclick="switchTab('cycle')" class="cursor-pointer p-4 rounded-3xl bg-white border border-blush-100 shadow-xs hover:border-blush-300 transition">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-2xl bg-blush-100 text-blush-500 flex items-center justify-center">
+                <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-sm font-bold text-stone-800">Estado de tu Ciclo</h2>
+                <p id="home-cycle-sub" class="text-xs text-stone-400">Calculando fase...</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-blush-500 flex items-center gap-1">
+              Ver <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="home-cycle-badge" class="mt-3 p-3 rounded-2xl bg-blush-50/70 flex items-center justify-between">
+            <span id="home-cycle-main" class="text-xs font-semibold text-blush-600">Día 12 del ciclo • Fase Folicular</span>
+            <span id="home-cycle-next" class="text-[11px] text-stone-500 bg-white px-2.5 py-1 rounded-full">Próximo en 16 días</span>
+          </div>
+        </div>
+
+        <!-- Rastreador de Hábitos del día -->
+        <div class="p-4 rounded-3xl bg-white border border-stone-100 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-stone-800">Mis Hábitos de Hoy</h2>
+              <p class="text-xs text-stone-400">Toca para completar tu autocuidado</p>
+            </div>
+            <span id="habits-progress-text" class="text-xs font-bold text-sage-500 bg-sage-50 px-2.5 py-1 rounded-full">0/4</span>
+          </div>
+
+          <div id="home-habits-list" class="grid grid-cols-2 gap-2.5">
+            <!-- Renderizado dinámicamente -->
+          </div>
+
+          <!-- Contador rápido de vasos de agua -->
+          <div class="mt-3 pt-3 border-t border-stone-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0 animate-float">
+                  <!-- Ilustración vaso aesthetic con popote rosa y limón -->
+                  <svg viewBox="0 0 40 40" class="w-8 h-8" fill="none">
+                    <path d="M24 6L28 14" stroke="#FB7192" stroke-width="2.4" stroke-linecap="round"/>
+                    <circle cx="13" cy="14" r="5" fill="#FDE68A" stroke="#F59E0B" stroke-width="1.2"/>
+                    <path d="M13 9V19M8 14H18" stroke="#F59E0B" stroke-width="0.9"/>
+                    <path d="M11 13H29L26.8 33C26.6 34.4 25.4 35.5 24 35.5H16C14.6 35.5 13.4 34.4 13.2 33L11 13Z" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="1.5"/>
+                    <path d="M12.2 21C16 19.5 24 22.5 27.8 21L26.8 33C26.6 34.4 25.4 35.5 24 35.5H16C14.6 35.5 13.4 34.4 13.2 33L12.2 21Z" fill="#7DD3FC" fill-opacity="0.75"/>
+                    <circle cx="17" cy="27" r="1.1" fill="#FFFFFF"/>
+                    <circle cx="22.5" cy="29.5" r="0.9" fill="#FFFFFF"/>
+                    <path d="M31 9L32 11L34 12L32 13L31 15L30 13L28 12L30 11L31 9Z" fill="#FDA4B8"/>
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-stone-700">Hidratación diaria</p>
+                  <p class="text-[11px] text-sky-600 font-medium"><span id="water-count">5</span> / 8 vasitos</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="updateWater(-1)" class="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-600 font-bold text-sm transition">-</button>
+                <button onclick="updateWater(1)" class="w-8 h-8 rounded-xl bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-600 font-bold text-sm transition">+</button>
+              </div>
+            </div>
+            <!-- 8 Vasitos interactivos ilustrados -->
+            <div id="water-glasses-row" class="grid grid-cols-8 gap-1.5 pt-0.5">
+              <!-- Renderizado por JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Acceso rápido a Pasatiempos de Hoy -->
+        <div onclick="switchTab('hobbies')" class="cursor-pointer p-4 rounded-3xl bg-gradient-to-r from-sage-50 to-lavender-50/70 border border-sage-100 hover:border-sage-500/40 transition flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-white border border-sage-100 flex items-center justify-center shrink-0">
+              <span id="home-hobby-icon"></span>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold text-stone-800">Pasatiempos para Hoy</h3>
+              <p id="home-hobbies-summary" class="text-[11px] text-stone-500 truncate mt-0.5">1 elegido para hoy • 2 cumplidos</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-sage-500 flex items-center gap-0.5 shrink-0">
+            Explorar <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </span>
+        </div>
+
+        <!-- Accesos rápidos / Vista previa de notas y wishlist -->
+        <div class="grid grid-cols-2 gap-3">
+          <div onclick="switchTab('journal')" class="cursor-pointer p-4 rounded-3xl bg-lavender-50/80 border border-lavender-100 hover:border-lavender-300 transition">
+            <div class="w-8 h-8 rounded-xl bg-white text-lavender-500 flex items-center justify-center mb-2 shadow-2xs">
+              <i data-lucide="book-heart" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-xs font-bold text-stone-800">Última nota</h3>
+            <p id="home-last-journal" class="text-[11px] text-stone-500 mt-1 line-clamp-2">Tarde de café y lluvia...</p>
+          </div>
+
+          <div onclick="switchTab('wishlist')" class="cursor-pointer p-4 rounded-3xl bg-amber-50/70 border border-amber-100 hover:border-amber-300 transition">
+            <div class="w-8 h-8 rounded-xl bg-white text-amber-500 flex items-center justify-center mb-2 shadow-2xs">
+              <i data-lucide="gift" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-xs font-bold text-stone-800">Mi Wishlist</h3>
+            <p id="home-wishlist-summary" class="text-[11px] text-stone-500 mt-1">3 deseos pendientes</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 2: MI CICLO ==================== -->
+      <section id="tab-cycle" style="display: none;" class="tab-panel hidden space-y-5">
+        <!-- Tarjeta de predicción -->
+        <div class="p-4 rounded-3xl bg-gradient-to-br from-blush-400 to-blush-500 text-white shadow-md">
+          <div class="flex justify-between items-start">
+            <div>
+              <h2 id="cycle-prediction-title" class="text-lg font-bold">Próximo periodo: --</h2>
+              <p id="cycle-fertile-window" class="text-xs text-blush-100 mt-1">Ventana fértil estimada: --</p>
+            </div>
+            <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center">
+              <i data-lucide="calendar-heart" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-white/20 flex items-center justify-between text-xs">
+            <span>Duración ciclo: <strong id="cycle-length-display">28 días</strong></span>
+          </div>
+        </div>
+
+        <!-- Calendario Interactivo -->
+        <div class="p-4 rounded-3xl bg-white border border-blush-100 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl hover:bg-blush-50 text-stone-500">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <h3 id="calendar-month-label" class="text-sm font-bold text-stone-800 capitalize">Diciembre 2026</h3>
+            <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl hover:bg-blush-50 text-stone-500">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Días de la semana -->
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-stone-400 mb-2">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+
+          <!-- Cuadrícula de días -->
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 text-center">
+            <!-- Generado por JS -->
+          </div>
+
+          <!-- Leyenda -->
+          <div class="mt-4 pt-3 border-t border-stone-100 flex flex-wrap items-center justify-center gap-3 text-[11px] text-stone-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blush-400"></span> Periodo</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border border-dashed border-blush-400 bg-blush-50"></span> Estimado</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-lavender-200"></span> Días fértiles</span>
+          </div>
+        </div>
+
+        <!-- Registro de Ánimo y Síntomas del día seleccionado -->
+        <div class="p-4 rounded-3xl bg-white border border-stone-100 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-stone-800">Registro del Día</h3>
+              <p id="selected-date-label" class="text-xs text-blush-500 font-medium">Hoy</p>
+            </div>
+            <button id="toggle-period-day-btn" onclick="toggleSelectedDatePeriod()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blush-50 text-blush-500 hover:bg-blush-100 transition">
+              + Marcar Periodo
+            </button>
+          </div>
+
+          <!-- Estado de ánimo -->
+          <div>
+            <p class="text-xs font-semibold text-stone-600 mb-2">¿Cómo te sientes hoy?</p>
+            <div id="mood-selector" class="grid grid-cols-5 gap-2">
+              <!-- Botones generados por JS -->
+            </div>
+          </div>
+
+          <!-- Síntomas -->
+          <div>
+            <p class="text-xs font-semibold text-stone-600 mb-2">Síntomas físicos</p>
+            <div id="symptoms-selector" class="flex flex-wrap gap-2">
+              <!-- Chips generados por JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 3: DIARIO & NOTAS ==================== -->
+      <section id="tab-journal" style="display: none;" class="tab-panel hidden space-y-5">
+        <!-- Sub-navegación interna -->
+        <div class="flex p-1 bg-stone-200/60 rounded-2xl">
+          <button id="subtab-diary-btn" onclick="switchJournalSubtab('diary')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-white text-stone-800 shadow-2xs transition flex items-center justify-center gap-1.5">
+            <span class="w-4 h-4 inline-flex" id="icon-subtab-diary"></span> Mi Diario / Blog
+          </button>
+          <button id="subtab-notes-btn" onclick="switchJournalSubtab('notes')" class="flex-1 py-2 rounded-xl text-xs font-bold text-stone-500 transition flex items-center justify-center gap-1.5">
+            <span class="w-4 h-4 inline-flex" id="icon-subtab-notes"></span> Notas & Pendientes
+          </button>
+        </div>
+
+        <!-- VISTA A: DIARIO PERSONAL -->
+        <div id="journal-diary-view" class="space-y-4">
+          <!-- Formulario nueva entrada -->
+          <div class="p-4 rounded-3xl bg-white border border-lavender-100 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-stone-800">Nueva entrada en tu blog</h3>
+              <select id="journal-mood-input" class="text-xs bg-lavender-50 border border-lavender-200 rounded-xl px-2.5 py-1 text-stone-700 outline-none">
+                <option value="happy">Radiante y Feliz</option>
+                <option value="energetic">Inspirada</option>
+                <option value="calm">En Paz</option>
+                <option value="sensitive">Sensible</option>
+                <option value="tired">Con Sueño</option>
+              </select>
+            </div>
+            <input id="journal-title-input" type="text" placeholder="Título de hoy (ej. Cita conmigo misma)..." class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200/70 text-xs focus:border-lavender-400 outline-none" />
+            <textarea id="journal-body-input" rows="3" placeholder="Escribe lo que quieras recordar, agradecer o desahogar..." class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200/70 text-xs focus:border-lavender-400 outline-none resize-none"></textarea>
+            <button onclick="addJournalEntry()" class="w-full py-2.5 rounded-2xl bg-lavender-500 hover:bg-lavender-400 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              <i data-lucide="feather" class="w-3.5 h-3.5"></i> Guardar en mi diario
+            </button>
+          </div>
+
+          <!-- Lista de entradas del diario -->
+          <div id="journal-entries-list" class="space-y-3">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+
+        <!-- VISTA B: NOTAS RÁPIDAS & TO-DO -->
+        <div id="journal-notes-view" class="hidden space-y-4">
+          <div class="p-4 rounded-3xl bg-white border border-amber-100 shadow-xs space-y-3">
+            <h3 class="text-sm font-bold text-stone-800">Agregar nota rápida o pendiente</h3>
+            <div class="flex gap-2">
+              <input id="quick-note-input" type="text" placeholder="Ej. Comprar protector solar, llamar a mamá..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200/70 text-xs focus:border-amber-400 outline-none" onkeypress="if(event.key==='Enter') addQuickNote()" />
+              <button onclick="addQuickNote()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-white text-xs font-bold transition">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div id="quick-notes-list" class="space-y-2">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 4: ESTILO & OUTFITS ==================== -->
+      <section id="tab-style" style="display: none;" class="tab-panel hidden space-y-5">
+        <!-- Rutina de Skincare Día / Noche -->
+        <div class="p-4 rounded-3xl bg-white border border-blush-100 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div id="skincare-header-icon" class="w-9 h-9 rounded-2xl bg-blush-50 border border-blush-100 flex items-center justify-center shrink-0"></div>
+              <div>
+                <h2 class="text-sm font-bold text-stone-800">Mi Rutina Skincare</h2>
+                <p class="text-[11px] text-stone-400">Marca tus pasos completados</p>
+              </div>
+            </div>
+            <div class="flex bg-stone-100 p-1 rounded-xl">
+              <button id="skincare-am-btn" onclick="switchSkincareMode('am')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-amber-600 shadow-2xs flex items-center gap-1">
+                <span id="icon-skin-sun" class="w-3.5 h-3.5 inline-flex"></span> Día
+              </button>
+              <button id="skincare-pm-btn" onclick="switchSkincareMode('pm')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-stone-500 flex items-center gap-1">
+                <span id="icon-skin-moon" class="w-3.5 h-3.5 inline-flex"></span> Noche
+              </button>
+            </div>
+          </div>
+
+          <div id="skincare-steps-list" class="space-y-2">
+            <!-- Pasos generados por JS -->
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <input id="new-skincare-input" type="text" placeholder="Agregar paso o producto..." class="flex-1 px-3 py-2 rounded-xl bg-cream border border-stone-200/70 text-xs outline-none" onkeypress="if(event.key==='Enter') addSkincareStep()" />
+            <button onclick="addSkincareStep()" class="px-3 py-2 rounded-xl bg-blush-100 text-blush-600 text-xs font-bold hover:bg-blush-200 transition">+</button>
+          </div>
+        </div>
+
+        <!-- Planificador de Outfits e Inspiración -->
+        <div class="p-4 rounded-3xl bg-white border border-lavender-100 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-stone-800">Outfits & Inspo</h2>
+              <p class="text-[11px] text-stone-400">Guarda tus combinaciones favoritas</p>
+            </div>
+            <button onclick="toggleOutfitForm()" class="px-3 py-1.5 rounded-xl bg-lavender-500 text-white text-xs font-bold hover:bg-lavender-400 transition">
+              + Nuevo Look
+            </button>
+          </div>
+
+          <!-- Formulario colapsable -->
+          <div id="outfit-form" class="hidden p-3 rounded-2xl bg-lavender-50/70 border border-lavender-200/60 space-y-2.5">
+            <input id="outfit-title" type="text" placeholder="Nombre del look (ej. Brunch con amigas)" class="w-full px-3 py-2 rounded-xl bg-white text-xs border border-lavender-100 outline-none" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="outfit-category" class="px-3 py-2 rounded-xl bg-white text-xs border border-lavender-100 outline-none">
+                <option value="Casual Chic">Casual Chic</option>
+                <option value="Oficina / Estudio">Oficina / Estudio</option>
+                <option value="Cita / Noche">Cita / Noche</option>
+                <option value="Uñas & Cabello">Uñas & Cabello</option>
+              </select>
+              <select id="outfit-icon-type" class="px-3 py-2 rounded-xl bg-white text-xs border border-lavender-100 outline-none">
+                <option value="dress">Vestido Aesthetic</option>
+                <option value="casual">Conjunto & Bolso</option>
+                <option value="nails">Uñas & Brillo</option>
+                <option value="heels">Tacones & Gala</option>
+              </select>
+            </div>
+            <textarea id="outfit-desc" rows="2" placeholder="Prendas: Jeans tiro alto, top blanco, blazer beige..." class="w-full px-3 py-2 rounded-xl bg-white text-xs border border-lavender-100 outline-none resize-none"></textarea>
+            <button onclick="addOutfitIdea()" class="w-full py-2 rounded-xl bg-lavender-500 text-white text-xs font-bold">Guardar idea</button>
+          </div>
+
+          <!-- Tarjetas de outfits -->
+          <div id="outfits-grid" class="grid grid-cols-1 gap-2.5">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 5: WISHLIST ==================== -->
+      <section id="tab-wishlist" style="display: none;" class="tab-panel hidden space-y-5">
+        <!-- Resumen financiero de deseos -->
+        <div class="p-4 rounded-3xl bg-gradient-to-r from-amber-100/80 via-blush-50 to-blush-100/80 border border-blush-200/50 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-stone-500 font-medium">Total en lista de deseos</p>
+            <h2 id="wishlist-total-price" class="text-xl font-bold text-stone-800 mt-0.5">$0.00</h2>
+            <p id="wishlist-count-label" class="text-[11px] text-blush-500 font-medium mt-0.5">0 artículos por cumplir</p>
+          </div>
+          <button onclick="toggleWishlistForm()" class="px-4 py-2.5 rounded-2xl bg-blush-500 hover:bg-blush-400 text-white text-xs font-bold shadow-xs transition">
+            + Agregar Deseo
+          </button>
+        </div>
+
+        <!-- Formulario para nuevo deseo -->
+        <div id="wishlist-form" class="hidden p-4 rounded-3xl bg-white border border-blush-200 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-stone-800">¿Qué te gustaría tener?</h3>
+          <input id="wish-name" type="text" placeholder="Nombre del artículo (ej. Bolso baguette crema)" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200 text-xs outline-none" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="wish-category" class="px-3 py-2.5 rounded-2xl bg-cream border border-stone-200 text-xs outline-none">
+              <option value="Ropa">Ropa</option>
+              <option value="Maquillaje / Skin">Maquillaje / Skin</option>
+              <option value="Accesorios">Accesorios</option>
+              <option value="Hogar / Tech">Hogar / Tech</option>
+              <option value="Libros / Otros">Libros / Otros</option>
+            </select>
+            <input id="wish-price" type="number" step="0.01" placeholder="Precio est. ($)" class="px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200 text-xs outline-none" />
+          </div>
+          <input id="wish-note" type="text" placeholder="Tienda, talla o enlace (opcional)" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200 text-xs outline-none" />
+          <div class="flex gap-2">
+            <button onclick="toggleWishlistForm()" class="flex-1 py-2.5 rounded-2xl bg-stone-100 text-stone-600 text-xs font-bold">Cancelar</button>
+            <button onclick="addWishlistItem()" class="flex-1 py-2.5 rounded-2xl bg-blush-500 text-white text-xs font-bold">Guardar deseo</button>
+          </div>
+        </div>
+
+        <!-- Filtros de categoría -->
+        <div id="wishlist-filters" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="filterWishlist('Todos')" class="wish-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-800 text-white shrink-0">Todos</button>
+          <button onclick="filterWishlist('Ropa')" class="wish-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 shrink-0">Ropa</button>
+          <button onclick="filterWishlist('Maquillaje / Skin')" class="wish-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 shrink-0">Beauty</button>
+          <button onclick="filterWishlist('Accesorios')" class="wish-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 shrink-0">Accesorios</button>
+          <button onclick="filterWishlist('Comprados')" class="wish-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 shrink-0">Cumplidos</button>
+        </div>
+
+        <!-- Lista de artículos -->
+        <div id="wishlist-items-list" class="space-y-2.5">
+          <!-- Generado por JS -->
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 6: PASATIEMPOS ==================== -->
+      <section id="tab-hobbies" style="display: none;" class="tab-panel hidden space-y-5">
+        <!-- Encabezado & Resumen de Pasatiempos -->
+        <div class="p-4 rounded-3xl bg-gradient-to-r from-lavender-100/80 via-blush-50 to-sage-100/80 border border-lavender-200/50 flex items-center justify-between gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold text-lavender-500 bg-white/90 px-2.5 py-0.5 rounded-full mb-1">
+              <i data-lucide="sparkles" class="w-3 h-3"></i> Tiempo para ti
+            </span>
+            <h2 class="font-serif text-lg text-stone-800 leading-snug">Mis Pasatiempos</h2>
+            <p class="text-[11px] text-stone-500 mt-0.5">Elige una actividad bonita para disfrutar hoy</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="toggleCustomHobbyForm()" class="px-3 py-2 rounded-2xl bg-blush-500 hover:bg-blush-400 active:scale-95 text-white text-[11px] font-bold shadow-2xs transition">
+              + Crear propio
+            </button>
+            <div class="text-center bg-white/85 px-3 py-1.5 rounded-2xl border border-white">
+              <span id="hobbies-completed-badge" class="block text-sm font-bold text-sage-500 leading-tight">0</span>
+              <span class="text-[9.5px] font-semibold text-stone-400">Cumplidos</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formulario colapsable para crear pasatiempo propio -->
+        <div id="custom-hobby-form" class="hidden p-4 rounded-3xl bg-white border border-blush-200 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-stone-800">Crear pasatiempo personalizado</p>
+            <button onclick="toggleCustomHobbyForm()" class="text-stone-400 hover:text-stone-600 p-1">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <input id="custom-hobby-title" type="text" placeholder="Ej. Bordar una tote bag o tocar ukelele..." class="w-full px-3.5 py-2.5 rounded-2xl bg-cream text-xs border border-stone-200 outline-none" onkeypress="if(event.key==='Enter') addCustomHobbyToday()" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="custom-hobby-category" class="px-3 py-2 rounded-2xl bg-cream text-xs border border-stone-200 outline-none">
+              <option value="Creativo">Creativo</option>
+              <option value="Relax">Relax</option>
+              <option value="Bienestar">Bienestar</option>
+              <option value="Hogar">Hogar</option>
+              <option value="Cultura">Cultura</option>
+            </select>
+            <input id="custom-hobby-duration" type="text" placeholder="Duración (ej. 30 min)" value="30 min" class="px-3 py-2 rounded-2xl bg-cream text-xs border border-stone-200 outline-none" />
+          </div>
+          <div class="flex gap-2">
+            <button onclick="toggleCustomHobbyForm()" class="flex-1 py-2 rounded-2xl bg-stone-100 text-stone-600 text-xs font-bold">Cancelar</button>
+            <button onclick="addCustomHobbyToday()" class="flex-1 py-2 rounded-2xl bg-blush-500 text-white text-xs font-bold">Añadir para hoy</button>
+          </div>
+        </div>
+
+        <!-- 1. SECCIÓN: ELEGIDOS PARA HOY -->
+        <div class="p-4 rounded-3xl bg-white border border-blush-100 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-stone-800">Elegidos para Hoy</h3>
+              <p class="text-[11px] text-stone-400">Márcalos como cumplidos al terminar</p>
+            </div>
+            <span id="hobbies-today-count" class="text-xs font-bold text-blush-500 bg-blush-50 px-2.5 py-1 rounded-full">0 hoy</span>
+          </div>
+
+          <div id="hobbies-today-list" class="space-y-2.5">
+            <!-- Renderizado dinámicamente -->
+          </div>
+        </div>
+
+        <!-- 2. SECCIÓN: EXPLORAR IDEAS DE PASATIEMPOS (CATÁLOGO RECARGABLE) -->
+        <div class="p-4 rounded-3xl bg-white border border-lavender-100 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-stone-800">Explorar Ideas de Pasatiempos</h3>
+              <p class="text-[11px] text-stone-400">Elige qué quieres hacer hoy</p>
+            </div>
+            <button onclick="reloadHobbySuggestions()" class="px-3 py-2 rounded-2xl bg-lavender-500 hover:bg-lavender-400 active:scale-95 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1.5 shrink-0">
+              <i id="reload-hobbies-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Recargar ideas
+            </button>
+          </div>
+
+          <!-- Filtros de categoría -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="filterHobbyCatalog('Todos')" class="hobby-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-stone-800 text-white shrink-0">Todos</button>
+            <button onclick="filterHobbyCatalog('Creativo')" class="hobby-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cream text-stone-600 border border-stone-200 shrink-0">Creativo</button>
+            <button onclick="filterHobbyCatalog('Relax')" class="hobby-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cream text-stone-600 border border-stone-200 shrink-0">Relax</button>
+            <button onclick="filterHobbyCatalog('Bienestar')" class="hobby-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cream text-stone-600 border border-stone-200 shrink-0">Bienestar</button>
+            <button onclick="filterHobbyCatalog('Hogar')" class="hobby-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cream text-stone-600 border border-stone-200 shrink-0">Hogar</button>
+            <button onclick="filterHobbyCatalog('Cultura')" class="hobby-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cream text-stone-600 border border-stone-200 shrink-0">Cultura</button>
+          </div>
+
+          <!-- Tarjetas de sugerencias actuales (5 opciones recargables) -->
+          <div id="hobbies-catalog-list" class="space-y-2.5">
+            <!-- Generado dinámicamente por JS -->
+          </div>
+        </div>
+
+        <!-- 3. SECCIÓN: PASATIEMPOS CUMPLIDOS -->
+        <div class="p-4 rounded-3xl bg-white border border-sage-100 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 inline-flex" id="hobbies-done-header-sticker"></span>
+              <div>
+                <h3 class="text-sm font-bold text-stone-800">Pasatiempos Cumplidos</h3>
+                <p class="text-[11px] text-stone-400">Momentos lindos que ya disfrutaste</p>
+              </div>
+            </div>
+            <span id="hobbies-done-count-pill" class="text-[11px] font-bold text-sage-500 bg-sage-50 px-2.5 py-1 rounded-full">0 logrados</span>
+          </div>
+
+          <div id="hobbies-completed-list" class="space-y-2">
+            <!-- Generado dinámicamente por JS -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== BARRA DE NAVEGACIÓN INFERIOR ==================== -->
+    <nav class="bg-white/95 backdrop-blur-md border-t border-blush-100 px-1 py-2 grid grid-cols-6 gap-0.5 items-center sticky bottom-0 z-30">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl text-blush-500 bg-blush-50 transition">
+        <span id="nav-svg-home" class="w-5 h-5 flex items-center justify-center"></span>
+        <span class="text-[9.5px] font-bold tracking-tight">Inicio</span>
+      </button>
+
+      <button onclick="switchTab('cycle')" data-tab="cycle" class="nav-btn flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl text-stone-400 hover:text-blush-400 transition">
+        <span id="nav-svg-cycle" class="w-5 h-5 flex items-center justify-center"></span>
+        <span class="text-[9.5px] font-semibold tracking-tight">Mi Ciclo</span>
+      </button>
+
+      <button onclick="switchTab('journal')" data-tab="journal" class="nav-btn flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl text-stone-400 hover:text-blush-400 transition">
+        <span id="nav-svg-journal" class="w-5 h-5 flex items-center justify-center"></span>
+        <span class="text-[9.5px] font-semibold tracking-tight">Diario</span>
+      </button>
+
+      <button onclick="switchTab('hobbies')" data-tab="hobbies" class="nav-btn flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl text-stone-400 hover:text-blush-400 transition">
+        <span id="nav-svg-hobbies" class="w-5 h-5 flex items-center justify-center"></span>
+        <span class="text-[9.5px] font-semibold tracking-tight">Pasatiempos</span>
+      </button>
+
+      <button onclick="switchTab('style')" data-tab="style" class="nav-btn flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl text-stone-400 hover:text-blush-400 transition">
+        <span id="nav-svg-style" class="w-5 h-5 flex items-center justify-center"></span>
+        <span class="text-[9.5px] font-semibold tracking-tight">Estilo</span>
+      </button>
+
+      <button onclick="switchTab('wishlist')" data-tab="wishlist" class="nav-btn flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-2xl text-stone-400 hover:text-blush-400 transition">
+        <span id="nav-svg-wishlist" class="w-5 h-5 flex items-center justify-center"></span>
+        <span class="text-[9.5px] font-semibold tracking-tight">Wishlist</span>
+      </button>
+    </nav>
+
+    <!-- ==================== MODAL DE AJUSTES Y PRIVACIDAD ==================== -->
+    <div id="settings-modal" class="hidden absolute inset-0 z-40 bg-stone-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="w-full bg-white rounded-3xl p-5 space-y-4 shadow-xl border border-blush-100 animate-[fadeSlideUp_0.2s_ease-out]">
+        <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+          <h3 class="font-serif text-lg text-stone-800">Personalizar Mi Espacio</h3>
+          <button onclick="closeSettingsModal()" class="p-1.5 rounded-xl bg-stone-100 text-stone-500">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="font-semibold text-stone-600 block mb-1">Tu nombre o apodo</label>
+            <input id="setting-name" type="text" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200 outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="font-semibold text-stone-600 block mb-1">Duración de ciclo (días)</label>
+              <input id="setting-cycle-len" type="number" min="20" max="45" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200 outline-none" />
+            </div>
+            <div>
+              <label class="font-semibold text-stone-600 block mb-1">PIN de acceso (4 dígitos)</label>
+              <input id="setting-pin" type="text" maxlength="4" pattern="\d{4}" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-stone-200 outline-none" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-semibold text-stone-700">Pedir PIN al abrir la app</span>
+            <input id="setting-pin-enabled" type="checkbox" class="w-4 h-4 accent-blush-500 rounded" />
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button onclick="saveSettings()" class="w-full py-2.5 rounded-2xl bg-blush-500 text-white text-xs font-bold hover:bg-blush-400 transition">
+            Guardar cambios
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICACIÓN -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-stone-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+      Guardado ✨
+    </div>
+
+  </div>
+
+  <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+  <script>
+    // Clave única para localStorage
+    const STORAGE_KEY = 'mi_espacio_planner_v2';
+
+    // Librería de ilustraciones vectoriales SVG personalizadas (estilo kawaii/aesthetic pastel)
+    const SVG_ART = {
+      // 1. Botellita de agua kawaii con popote rosa, florecita y destellos
+      bottle: `
+        <svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+          <path d="M22 4V10" stroke="#FB7192" stroke-width="2.6" stroke-linecap="round"/>
+          <rect x="16" y="9" width="12" height="4.5" rx="2.2" fill="#FDA4B8"/>
+          <rect x="12" y="13.5" width="20" height="25" rx="7" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="1.6"/>
+          <path d="M12.8 24C16.5 22.5 27.5 25.5 31.2 24V31.5C31.2 35.1 28.3 38 24.7 38H19.3C15.7 38 12.8 35.1 12.8 31.5V24Z" fill="#BAE6FD"/>
+          <circle cx="18.5" cy="28.5" r="1.2" fill="#334155"/>
+          <circle cx="25.5" cy="28.5" r="1.2" fill="#334155"/>
+          <path d="M20.5 30.3C21.3 31.3 22.7 31.3 23.5 30.3" stroke="#334155" stroke-width="1.3" stroke-linecap="round"/>
+          <ellipse cx="16.5" cy="30" rx="1.6" ry="0.9" fill="#FDA4B8" fill-opacity="0.8"/>
+          <ellipse cx="27.5" cy="30" rx="1.6" ry="0.9" fill="#FDA4B8" fill-opacity="0.8"/>
+          <path d="M7 14L8 16L10 17L8 18L7 20L6 18L4 17L6 16L7 14Z" fill="#FBBF24"/>
+          <circle cx="36" cy="18" r="1.4" fill="#FDA4B8"/>
+        </svg>`,
+
+      // 2. Frasquito de sérum skincare pastel con gotero y destellos
+      serum: `
+        <svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+          <path d="M19 7C19 5.3 20.3 4 22 4C23.7 4 25 5.3 25 7V11H19V7Z" fill="#FDA4B8"/>
+          <rect x="17" y="10.5" width="10" height="4" rx="1.5" fill="#FDE68A" stroke="#F59E0B" stroke-width="1.1"/>
+          <rect x="13" y="14.5" width="18" height="23.5" rx="5.5" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.5"/>
+          <rect x="16" y="19" width="12" height="14" rx="3" fill="#FFF5F7"/>
+          <path d="M22 22.5C22 22.5 19.2 20.4 19.2 22.8C19.2 24.4 22 26.5 22 26.5C22 26.5 24.8 24.4 24.8 22.8C24.8 20.4 22 22.5 22 22.5Z" fill="#FB7192"/>
+          <path d="M35 10L36 12.2L38.2 13.2L36 14.2L35 16.4L34 14.2L31.8 13.2L34 12.2L35 10Z" fill="#FBBF24"/>
+          <path d="M9 24L9.7 25.5L11.2 26.2L9.7 26.9L9 28.4L8.3 26.9L6.8 26.2L8.3 25.5L9 24Z" fill="#A78BFA"/>
+        </svg>`,
+
+      // 3. Pesitas rosadas aesthetic con lacito / florecita para movimiento
+      fitness: `
+        <svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+          <g transform="rotate(-25 22 22)">
+            <rect x="12" y="19.5" width="20" height="5" rx="2.5" fill="#FDE68A" stroke="#F59E0B" stroke-width="1.2"/>
+            <rect x="7" y="14" width="4.5" height="16" rx="2.2" fill="#FDA4B8" stroke="#FB7192" stroke-width="1.3"/>
+            <rect x="11" y="15.5" width="3.5" height="13" rx="1.7" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.2"/>
+            <rect x="32.5" y="14" width="4.5" height="16" rx="2.2" fill="#FDA4B8" stroke="#FB7192" stroke-width="1.3"/>
+            <rect x="29.5" y="15.5" width="3.5" height="13" rx="1.7" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.2"/>
+          </g>
+          <path d="M11 8L12 10L14 11L12 12L11 14L10 12L8 11L10 10L11 8Z" fill="#FBBF24"/>
+          <path d="M33 30C33 30 30.8 28.4 30.8 30.2C30.8 31.4 33 33 33 33C33 33 35.2 31.4 35.2 30.2C35.2 28.4 33 30 33 30Z" fill="#FB7192"/>
+        </svg>`,
+
+      // 4. Libro abierto aesthetic con marcapáginas de corazón y estrellitas
+      book: `
+        <svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+          <path d="M6 13C6 11.5 7.2 10.5 8.7 10.7C13 11.2 18.5 12.6 22 15C25.5 12.6 31 11.2 35.3 10.7C36.8 10.5 38 11.5 38 13V32C38 33.3 37 34.4 35.7 34.5C31.2 34.9 25.8 36 22 38C18.2 36 12.8 34.9 8.3 34.5C7 34.4 6 33.3 6 32V13Z" fill="#EFEAFF" stroke="#A78BFA" stroke-width="1.6"/>
+          <path d="M22 15V37.5" stroke="#A78BFA" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M10.5 17.5C13.5 18 16.5 18.8 18.5 19.6" stroke="#C4B5FD" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M10.5 22.5C13.5 23 16.5 23.8 18.5 24.6" stroke="#C4B5FD" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M25.5 19.6C27.5 18.8 30.5 18 33.5 17.5" stroke="#C4B5FD" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M28 11.5V22L30.5 20L33 22V11" fill="#FB7192"/>
+          <path d="M14 6L14.8 7.8L16.6 8.6L14.8 9.4L14 11.2L13.2 9.4L11.4 8.6L13.2 7.8L14 6Z" fill="#FBBF24"/>
+        </svg>`,
+
+      // 5. Paleta de pintura kawaii pastel (para pasatiempos creativos)
+      palette: `
+        <svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+          <path d="M22 7C13.2 7 6 13.7 6 22C6 29.8 12.4 36 20.5 36C22.4 36 23.8 34.5 23.5 32.6C23.2 31 24.3 29.5 25.9 29.5H29C34.2 29.5 38 25.7 38 20.8C38 12.9 30.9 7 22 7Z" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.6"/>
+          <circle cx="14.5" cy="18.5" r="2.3" fill="#FDA4B8"/>
+          <circle cx="20.5" cy="13.5" r="2.3" fill="#FBBF24"/>
+          <circle cx="28" cy="14.8" r="2.3" fill="#A78BFA"/>
+          <circle cx="31.5" cy="21" r="2.3" fill="#7DD3FC"/>
+          <circle cx="15" cy="26.5" r="2.6" fill="#FFFBF7" stroke="#FB7192" stroke-width="1.3"/>
+        </svg>`,
+
+      // 6. Taza de té / matcha calentito con vaporcito y corazón (para pasatiempos relax)
+      teacup: `
+        <svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+          <path d="M16 11C16 9.5 17.5 8.5 17.5 7" stroke="#A78BFA" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M22 10C22 8.5 23.5 7.5 23.5 6" stroke="#FB7192" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M28 11C28 9.5 29.5 8.5 29.5 7" stroke="#A78BFA" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M32 18H35C36.9 18 38.5 19.6 38.5 21.5C38.5 23.4 36.9 25 35 25H32" stroke="#4E9A74" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M10 16H32V25C32 30.5 27.5 35 22 35H20C14.5 35 10 30.5 10 25V16Z" fill="#E2F0E8" stroke="#4E9A74" stroke-width="1.6"/>
+          <path d="M21 22.8C20.2 21.8 18.5 22 18.5 23.5C18.5 25 21 27 21 27C21 27 23.5 25 23.5 23.5C23.5 22 21.8 21.8 21 22.8Z" fill="#FB7192"/>
+          <path d="M8 36.5H34" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`,
+
+      // 7. Plantita / Flor en maceta pastel (para pasatiempos hogar y aire libre)
+      plant: `
+        <svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+          <path d="M22 23V13" stroke="#4E9A74" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M22 18C18 18 14 15.5 14 11.5C18 11.5 22 14 22 18Z" fill="#A7F3D0" stroke="#4E9A74" stroke-width="1.4"/>
+          <path d="M22 16C26 16 30 13.5 30 9.5C26 9.5 22 12 22 16Z" fill="#E2F0E8" stroke="#4E9A74" stroke-width="1.4"/>
+          <path d="M13 23H31L29 35.5C28.8 36.6 27.9 37.5 26.7 37.5H17.3C16.1 37.5 15.2 36.6 15 35.5L13 23Z" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.5"/>
+          <rect x="11.5" y="21" width="21" height="3.5" rx="1.7" fill="#FDA4B8"/>
+          <path d="M22 28.5C21.3 27.7 19.9 27.9 19.9 29.1C19.9 30.3 22 31.9 22 31.9C22 31.9 24.1 30.3 24.1 29.1C24.1 27.9 22.7 27.7 22 28.5Z" fill="#FFFBF7"/>
+        </svg>`,
+
+      // 8. Audífonos aesthetic con estrellita (para cultura y música)
+      music: `
+        <svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+          <path d="M11 24V21C11 14.9 15.9 10 22 10C28.1 10 33 14.9 33 21V24" stroke="#A78BFA" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="8" y="22" width="5.5" height="10" rx="2.7" fill="#EFEAFF" stroke="#8B5CF6" stroke-width="1.5"/>
+          <rect x="30.5" y="22" width="5.5" height="10" rx="2.7" fill="#EFEAFF" stroke="#8B5CF6" stroke-width="1.5"/>
+          <path d="M22 21.5C21.1 20.4 19.2 20.6 19.2 22.3C19.2 24 22 26.3 22 26.3C22 26.3 24.8 24 24.8 22.3C24.8 20.6 22.9 20.4 22 21.5Z" fill="#FB7192"/>
+          <path d="M22 4L22.7 5.6L24.3 6.3L22.7 7L22 8.6L21.3 7L19.7 6.3L21.3 5.6L22 4Z" fill="#FBBF24"/>
+        </svg>`,
+
+      // Sticker sello dorado/rosado con corazón y destellos al completar un hábito o pasatiempo
+      stickerDone: `
+        <svg viewBox="0 0 28 28" class="w-5 h-5 animate-pop" fill="none">
+          <circle cx="14" cy="14" r="12" fill="url(#stickerGrad)" stroke="#FFFFFF" stroke-width="1.5"/>
+          <path d="M14 10.2C12.8 8.8 10.2 9.1 10.2 11.4C10.2 13.7 14 16.8 14 16.8C14 16.8 17.8 13.7 17.8 11.4C17.8 9.1 15.2 8.8 14 10.2Z" fill="#FFFFFF"/>
+          <path d="M21 5L21.7 6.5L23.2 7.2L21.7 7.9L21 9.4L20.3 7.9L18.8 7.2L20.3 6.5L21 5Z" fill="#FDE047"/>
+          <defs>
+            <linearGradient id="stickerGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#FB7192"/>
+              <stop offset="1" stop-color="#F59E0B"/>
+            </linearGradient>
+          </defs>
+        </svg>`,
+
+      // Vasito individual interactivo (lleno vs vacío)
+      glassFull: `
+        <svg viewBox="0 0 32 36" class="w-full h-8 transition-transform hover:scale-110" fill="none">
+          <path d="M19 3L22 9" stroke="#FB7192" stroke-width="2" stroke-linecap="round"/>
+          <path d="M7 9H25L23 30C22.8 31.3 21.7 32.3 20.4 32.3H11.6C10.3 32.3 9.2 31.3 9 30L7 9Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.5"/>
+          <path d="M8.1 16.5C12 15 20 18 23.9 16.5L23 30C22.8 31.3 21.7 32.3 20.4 32.3H11.6C10.3 32.3 9.2 31.3 9 30L8.1 16.5Z" fill="#7DD3FC"/>
+          <circle cx="13" cy="23" r="1" fill="#FFFFFF"/>
+          <circle cx="18.5" cy="26" r="0.9" fill="#FFFFFF"/>
+        </svg>`,
+      glassEmpty: `
+        <svg viewBox="0 0 32 36" class="w-full h-8 opacity-45 hover:opacity-80 transition" fill="none">
+          <path d="M7 9H25L23 30C22.8 31.3 21.7 32.3 20.4 32.3H11.6C10.3 32.3 9.2 31.3 9 30L7 9Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+        </svg>`,
+
+      // Moods ilustrados (caritas kawaii pastel)
+      moods: {
+        happy: `<svg viewBox="0 0 36 36" class="w-7 h-7"><circle cx="18" cy="18" r="14" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.5"/><path d="M12 15.5C12.7 14.3 14.3 14.3 15 15.5" stroke="#881337" stroke-width="1.6" stroke-linecap="round"/><path d="M21 15.5C21.7 14.3 23.3 14.3 24 15.5" stroke="#881337" stroke-width="1.6" stroke-linecap="round"/><path d="M14 20.5C15.5 23 20.5 23 22 20.5" stroke="#881337" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="11.5" cy="19" rx="2" ry="1.1" fill="#FDA4B8"/><ellipse cx="24.5" cy="19" rx="2" ry="1.1" fill="#FDA4B8"/></svg>`,
+        calm: `<svg viewBox="0 0 36 36" class="w-7 h-7"><circle cx="18" cy="18" r="14" fill="#E2F0E8" stroke="#4E9A74" stroke-width="1.5"/><path d="M11.5 16.5C12.5 17.5 14.2 17.5 15.2 16.5" stroke="#1E3A2F" stroke-width="1.6" stroke-linecap="round"/><path d="M20.8 16.5C21.8 17.5 23.5 17.5 24.5 16.5" stroke="#1E3A2F" stroke-width="1.6" stroke-linecap="round"/><path d="M15.5 21.5C16.8 22.5 19.2 22.5 20.5 21.5" stroke="#1E3A2F" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+        energetic: `<svg viewBox="0 0 36 36" class="w-7 h-7"><circle cx="18" cy="18" r="14" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/><path d="M13 13L13.7 14.8L15.5 15.5L13.7 16.2L13 18L12.3 16.2L10.5 15.5L12.3 14.8L13 13Z" fill="#D97706"/><path d="M23 13L23.7 14.8L25.5 15.5L23.7 16.2L23 18L22.3 16.2L20.5 15.5L22.3 14.8L23 13Z" fill="#D97706"/><path d="M14.5 21C16 23.2 20 23.2 21.5 21" stroke="#92400E" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+        sensitive: `<svg viewBox="0 0 36 36" class="w-7 h-7"><circle cx="18" cy="18" r="14" fill="#EFEAFF" stroke="#A78BFA" stroke-width="1.5"/><circle cx="13.5" cy="16.5" r="1.6" fill="#4C1D95"/><circle cx="22.5" cy="16.5" r="1.6" fill="#4C1D95"/><circle cx="13" cy="15.8" r="0.6" fill="#FFFFFF"/><circle cx="22" cy="15.8" r="0.6" fill="#FFFFFF"/><path d="M15.5 22.5C16.8 21.3 19.2 21.3 20.5 22.5" stroke="#4C1D95" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+        tired: `<svg viewBox="0 0 36 36" class="w-7 h-7"><circle cx="18" cy="18" r="14" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/><path d="M11.5 17H15.2" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/><path d="M20.8 17H24.5" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="22" r="1.6" fill="#94A3B8"/><path d="M26 9H29L26 12H29" stroke="#A78BFA" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      },
+
+      // Outfits ilustrados
+      outfits: {
+        dress: `<svg viewBox="0 0 40 40" class="w-8 h-8" fill="none"><path d="M20 7C21.5 7 22.5 8 22.5 9.2C22.5 10.2 21.6 10.9 20 11.5" stroke="#A78BFA" stroke-width="1.6" stroke-linecap="round"/><path d="M15 14L20 11.5L25 14" stroke="#A78BFA" stroke-width="1.6" stroke-linecap="round"/><path d="M15 14L17 20L11 33H29L23 20L25 14H15Z" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 20H23" stroke="#FB7192" stroke-width="1.4"/></svg>`,
+        casual: `<svg viewBox="0 0 40 40" class="w-8 h-8" fill="none"><path d="M15 16V13C15 10.2 17.2 8 20 8C22.8 8 25 10.2 25 13V16" stroke="#FB7192" stroke-width="1.8" stroke-linecap="round"/><rect x="9" y="16" width="22" height="16" rx="5" fill="#EFEAFF" stroke="#A78BFA" stroke-width="1.5"/><path d="M9 21H31" stroke="#A78BFA" stroke-width="1.3"/><circle cx="20" cy="21" r="2" fill="#FBBF24"/></svg>`,
+        nails: `<svg viewBox="0 0 40 40" class="w-8 h-8" fill="none"><rect x="13" y="17" width="14" height="16" rx="4" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.5"/><rect x="16.5" y="8" width="7" height="9" rx="2" fill="#FDE68A" stroke="#F59E0B" stroke-width="1.3"/><path d="M31 11L32 13L34 14L32 15L31 17L30 15L28 14L30 13L31 11Z" fill="#FBBF24"/><path d="M9 21L9.7 22.5L11.2 23.2L9.7 23.9L9 25.4L8.3 23.9L6.8 23.2L8.3 22.5L9 21Z" fill="#A78BFA"/></svg>`,
+        heels: `<svg viewBox="0 0 40 40" class="w-8 h-8" fill="none"><path d="M9 28H14V21L26 28H33C33 25.5 30.5 24 27.5 24L17 15L12 18V28H9Z" fill="#FFE4EA" stroke="#FB7192" stroke-width="1.5" stroke-linejoin="round"/><path d="M27 11L28 13L30 14L28 15L27 17L26 15L24 14L26 13L27 11Z" fill="#FBBF24"/></svg>`
+      },
+
+      // Iconos de navegación inferior personalizados
+      nav: {
+        home: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none"><path d="M4 10.5L12 4L20 10.5V19C20 19.8 19.3 20.5 18.5 20.5H5.5C4.7 20.5 4 19.8 4 19V10.5Z" fill="#FFE4EA" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 12.2C11.1 11.2 9.3 11.4 9.3 13C9.3 14.6 12 16.8 12 16.8C12 16.8 14.7 14.6 14.7 13C14.7 11.4 12.9 11.2 12 12.2Z" fill="currentColor"/></svg>`,
+        cycle: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none"><path d="M15.5 4.5C11.5 5 8.5 8.4 8.5 12.5C8.5 16.9 12.1 20.5 16.5 20.5C17.8 20.5 19 20.2 20 19.6C18.8 20.8 17.1 21.5 15.2 21.5C10.4 21.5 6.5 17.6 6.5 12.8C6.5 8.6 9.5 5.1 13.5 4.3C14.2 4.2 14.9 4.3 15.5 4.5Z" fill="#FFE4EA" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M17.5 6.5L18.2 8L19.7 8.7L18.2 9.4L17.5 10.9L16.8 9.4L15.3 8.7L16.8 8L17.5 6.5Z" fill="currentColor"/></svg>`,
+        journal: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none"><rect x="5" y="3.5" width="14" height="17" rx="3" fill="#EFEAFF" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 3.5V20.5" stroke="currentColor" stroke-width="1.5"/><path d="M14 9.8C13.3 9 11.8 9.2 11.8 10.5C11.8 11.8 14 13.6 14 13.6C14 13.6 16.2 11.8 16.2 10.5C16.2 9.2 14.7 9 14 9.8Z" fill="currentColor"/></svg>`,
+        hobbies: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none"><path d="M12 3.5C7 3.5 3 7.3 3 12C3 16.4 6.6 20 11.1 20C12.2 20 13 19.1 12.8 18C12.6 17.1 13.2 16.2 14.2 16.2H16C19 16.2 21 14.1 21 11.3C21 6.8 17 3.5 12 3.5Z" fill="#E2F0E8" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8" cy="10" r="1.2" fill="currentColor"/><circle cx="11.5" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.2" r="1.2" fill="currentColor"/><circle cx="17.2" cy="11.5" r="1.2" fill="currentColor"/></svg>`,
+        style: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none"><path d="M12 3L13.8 8.2L19 10L13.8 11.8L12 17L10.2 11.8L5 10L10.2 8.2L12 3Z" fill="#FFE4EA" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18.5 15L19.2 16.8L21 17.5L19.2 18.2L18.5 20L17.8 18.2L16 17.5L17.8 16.8L18.5 15Z" fill="currentColor"/></svg>`,
+        wishlist: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none"><path d="M6 8.5H18L19 19.5C19.1 20.3 18.4 21 17.6 21H6.4C5.6 21 4.9 20.3 5 19.5L6 8.5Z" fill="#FFE4EA" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 8.5V6.5C9 4.8 10.3 3.5 12 3.5C13.7 3.5 15 4.8 15 6.5V8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 13C11.3 12.2 9.9 12.4 9.9 13.6C9.9 14.8 12 16.5 12 16.5C12 16.5 14.1 14.8 14.1 13.6C14.1 12.4 12.7 12.2 12 13Z" fill="currentColor"/></svg>`
+      },
+
+      // Extras pequeños (Sol, Luna)
+      sun: `<svg viewBox="0 0 20 20" class="w-3.5 h-3.5" fill="none"><circle cx="10" cy="10" r="4.5" fill="#FBBF24" stroke="#D97706" stroke-width="1.3"/><path d="M10 2V3.8M10 16.2V18M2 10H3.8M16.2 10H18M4.3 4.3L5.6 5.6M14.4 14.4L15.7 15.7M15.7 4.3L14.4 5.6M5.6 14.4L4.3 15.7" stroke="#D97706" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+      moon: `<svg viewBox="0 0 20 20" class="w-3.5 h-3.5" fill="none"><path d="M13.5 3.5C10.2 4 7.8 6.8 7.8 10.2C7.8 13.8 10.7 16.8 14.4 16.8C15.5 16.8 16.5 16.5 17.3 16C16.2 17 14.8 17.6 13.2 17.6C9.2 17.6 6 14.4 6 10.4C6 6.9 8.5 4 11.8 3.3C12.4 3.2 13 3.3 13.5 3.5Z" fill="#C4B5FD" stroke="#7C3AED" stroke-width="1.3"/></svg>`
+    };
+
+    // Catálogo de 30 ideas variadas de pasatiempos
+    const HOBBY_CATALOG = [
+      { id: 'hb_1', title: 'Pintar con acuarelas', category: 'Creativo', duration: '45 min', art: 'palette' },
+      { id: 'hb_2', title: 'Hacer yoga suave 20 min', category: 'Bienestar', duration: '20 min', art: 'fitness' },
+      { id: 'hb_3', title: 'Preparar matcha o café helado', category: 'Relax', duration: '15 min', art: 'teacup' },
+      { id: 'hb_4', title: 'Armar un rompecabezas', category: 'Relax', duration: '50 min', art: 'teacup' },
+      { id: 'hb_5', title: 'Leer un capítulo de novela', category: 'Cultura', duration: '25 min', art: 'book' },
+      { id: 'hb_6', title: 'Bordar o tejer', category: 'Creativo', duration: '45 min', art: 'palette' },
+      { id: 'hb_7', title: 'Journaling de gratitud', category: 'Bienestar', duration: '15 min', art: 'book' },
+      { id: 'hb_8', title: 'Caminar escuchando podcast', category: 'Bienestar', duration: '35 min', art: 'music' },
+      { id: 'hb_9', title: 'Hornear galletas caseras', category: 'Hogar', duration: '1 hora', art: 'teacup' },
+      { id: 'hb_10', title: 'Hacer origami', category: 'Creativo', duration: '20 min', art: 'palette' },
+      { id: 'hb_11', title: 'Practicar lettering', category: 'Creativo', duration: '25 min', art: 'palette' },
+      { id: 'hb_12', title: 'Cuidar mis plantitas', category: 'Hogar', duration: '20 min', art: 'plant' },
+      { id: 'hb_13', title: 'Ver una película clásica', category: 'Cultura', duration: '2 horas', art: 'music' },
+      { id: 'hb_14', title: 'Armar una playlist nueva', category: 'Cultura', duration: '25 min', art: 'music' },
+      { id: 'hb_15', title: 'Colorear mandalas', category: 'Relax', duration: '30 min', art: 'palette' },
+      { id: 'hb_16', title: 'Meditación guiada 10 min', category: 'Bienestar', duration: '10 min', art: 'teacup' },
+      { id: 'hb_17', title: 'Aprender pasos de baile', category: 'Bienestar', duration: '30 min', art: 'fitness' },
+      { id: 'hb_18', title: 'Fotografía aesthetic en casa', category: 'Creativo', duration: '35 min', art: 'music' },
+      { id: 'hb_19', title: 'Hacer mascarilla casera', category: 'Relax', duration: '25 min', art: 'serum' },
+      { id: 'hb_20', title: 'Escribir poesía o cartas', category: 'Cultura', duration: '25 min', art: 'book' },
+      { id: 'hb_21', title: 'Aprender frases en otro idioma', category: 'Cultura', duration: '15 min', art: 'book' },
+      { id: 'hb_22', title: 'Organizar mi escritorio', category: 'Hogar', duration: '30 min', art: 'plant' },
+      { id: 'hb_23', title: 'Hacer velas o aromaterapia', category: 'Hogar', duration: '40 min', art: 'teacup' },
+      { id: 'hb_24', title: 'Tocar un instrumento o practicar', category: 'Cultura', duration: '30 min', art: 'music' },
+      { id: 'hb_25', title: 'Sudoku o crucigrama', category: 'Relax', duration: '20 min', art: 'book' },
+      { id: 'hb_26', title: 'Estiramientos antes de dormir', category: 'Bienestar', duration: '15 min', art: 'fitness' },
+      { id: 'hb_27', title: 'Cocinar una receta nueva', category: 'Hogar', duration: '50 min', art: 'teacup' },
+      { id: 'hb_28', title: 'Ver el atardecer sin celular', category: 'Relax', duration: '20 min', art: 'plant' },
+      { id: 'hb_29', title: 'Collage de recortes / Vision board', category: 'Creativo', duration: '45 min', art: 'palette' },
+      { id: 'hb_30', title: 'Respiración consciente', category: 'Bienestar', duration: '10 min', art: 'teacup' }
+    ];
+
+    // Frases inspiradoras
+    const QUOTES = [
+      "Florece a tu propio ritmo; cada día es una nueva oportunidad para consentirte.",
+      "Tu energía es sagrada: rodéate de cosas, personas y hábitos que te den paz.",
+      "Pequeños pasos cada día crean grandes transformaciones.",
+      "Hoy es un buen día para priorizarte y celebrar quién eres.",
+      "La elegancia empieza cuando te sientes cómoda en tu propia piel."
+    ];
+
+    const MOODS = [
+      { id: 'happy', label: 'Feliz' },
+      { id: 'calm', label: 'Paz' },
+      { id: 'energetic', label: 'Activa' },
+      { id: 'sensitive', label: 'Sensible' },
+      { id: 'tired', label: 'Cansada' }
+    ];
+
+    const SYMPTOMS = [
+      'Cólicos leves', 'Dolor de cabeza', 'Antojos dulces', 'Hinchazón',
+      'Piel radiante', 'Mucha energía', 'Sensibilidad', 'Buen sueño'
+    ];
+
+    // Utilidad para fechas YYYY-MM-DD locales
+    function toDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return toDateStr(dt);
+    }
+
+    // Generador de estado inicial con datos de ejemplo realistas
+    function getDefaultState() {
+      const today = new Date();
+      const todayStr = toDateStr(today);
+      const p1 = addDays(todayStr, -12);
+      const p2 = addDays(todayStr, -11);
+      const p3 = addDays(todayStr, -10);
+      const p4 = addDays(todayStr, -9);
+
+      return {
+        settings: {
+          userName: 'Bella',
+          pin: '1234',
+          pinEnabled: true,
+          cycleLength: 28
+        },
+        quoteIndex: 0,
+        waterGlasses: 5,
+        habits: [
+          { id: 'h1', label: 'Tomar 2L de agua', art: 'bottle', done: false },
+          { id: 'h2', label: 'Skincare mañana', art: 'serum', done: true },
+          { id: 'h3', label: '30 min movimiento', art: 'fitness', done: true },
+          { id: 'h4', label: 'Leer 15 minutos', art: 'book', done: false }
+        ],
+        hobbies: {
+          today: [
+            {
+              id: 'ht_demo1',
+              catalogId: 'hb_3',
+              title: 'Preparar matcha o café helado',
+              category: 'Relax',
+              duration: '15 min',
+              art: 'teacup',
+              addedDate: todayStr
+            }
+          ],
+          completed: [
+            {
+              id: 'hc_demo1',
+              catalogId: 'hb_1',
+              title: 'Pintar con acuarelas',
+              category: 'Creativo',
+              duration: '45 min',
+              art: 'palette',
+              completedDate: addDays(todayStr, -1)
+            },
+            {
+              id: 'hc_demo2',
+              catalogId: 'hb_5',
+              title: 'Leer un capítulo de novela',
+              category: 'Cultura',
+              duration: '25 min',
+              art: 'book',
+              completedDate: addDays(todayStr, -3)
+            }
+          ],
+          custom: [],
+          shownPool: []
+        },
+        cycle: {
+          periodDays: [p1, p2, p3, p4],
+          logs: {
+            [todayStr]: { mood: 'happy', symptoms: ['Piel radiante', 'Mucha energía'] }
+          }
+        },
+        journal: [
+          {
+            id: 'j1',
+            date: addDays(todayStr, -1),
+            title: 'Tarde de café y organización ✨',
+            mood: 'energetic',
+            body: 'Hoy me tomé una hora para mí sin ver el teléfono. Organicé mis metas del mes y me sentí súper agradecida por las pequeñas cosas bonitas del día.'
+          },
+          {
+            id: 'j2',
+            date: addDays(todayStr, -4),
+            title: 'Receta nueva y descanso',
+            mood: 'calm',
+            body: 'Probé hacer matcha latte frío en casa y quedó delicioso. Necesitaba una noche tranquila viendo mi serie favorita.'
+          }
+        ],
+        quickNotes: [
+          { id: 'n1', text: 'Pedir cita para mantenimiento de uñas acrílicas', done: false },
+          { id: 'n2', text: 'Comprar serum de ácido hialurónico y bloqueador', done: false },
+          { id: 'n3', text: 'Separar ropa que ya no uso para donar', done: true }
+        ],
+        skincare: {
+          mode: 'am',
+          am: [
+            { id: 's1', text: 'Limpiador facial suave', done: true },
+            { id: 's2', text: 'Sérum Vitamina C', done: true },
+            { id: 's3', text: 'Crema hidratante ligera', done: false },
+            { id: 's4', text: 'Protector solar FPS 50+', done: false }
+          ],
+          pm: [
+            { id: 's5', text: 'Agua micelar / Bálsamo desmaquillante', done: false },
+            { id: 's6', text: 'Limpiador en gel', done: false },
+            { id: 's7', text: 'Sérum hidratante / Niacinamida', done: false },
+            { id: 's8', text: 'Crema nutritiva nocturna + Bálsamo labial', done: false }
+          ]
+        },
+        outfits: [
+          {
+            id: 'o1',
+            title: 'Brunch de Domingo',
+            category: 'Casual Chic',
+            art: 'casual',
+            desc: 'Jeans rectos azul claro, top blanco básico, blazer beige oversize y tenis blancos.'
+          },
+          {
+            id: 'o2',
+            title: 'Uñas Glazed Donut',
+            category: 'Uñas & Cabello',
+            art: 'nails',
+            desc: 'Base rosa lechoso con efecto perlado cromado en forma almendrada corta.'
+          },
+          {
+            id: 'o3',
+            title: 'Cena Romántica',
+            category: 'Cita / Noche',
+            art: 'dress',
+            desc: 'Vestido midi satinado color vino, sandalias de tacón bajo y aretes dorados.'
+          }
+        ],
+        wishlist: [
+          {
+            id: 'w1',
+            name: 'Bolso estilo baguette color crema',
+            category: 'Accesorios',
+            price: 45.00,
+            note: 'Zara / Mango - Ideal para salidas',
+            bought: false
+          },
+          {
+            id: 'w2',
+            name: 'Rubor líquido tono rosa durazno',
+            category: 'Maquillaje / Skin',
+            price: 24.00,
+            note: 'Rare Beauty tono Happy',
+            bought: false
+          },
+          {
+            id: 'w3',
+            name: 'Set pijama de satén rosa pastel',
+            category: 'Ropa',
+            price: 32.00,
+            note: 'Talla M',
+            bought: true
+          }
+        ]
+      };
+    }
+
+    // Estado global de la aplicación
+    let state = loadState();
+    let currentTab = 'home';
+    let calendarViewDate = new Date();
+    let selectedCycleDate = toDateStr(new Date());
+    let currentWishlistFilter = 'Todos';
+    let currentHobbyCategory = 'Todos';
+    let currentHobbySuggestions = [];
+    let enteredPin = '';
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          // Migración segura para estados guardados previos
+          if (!parsed.hobbies || typeof parsed.hobbies !== 'object') {
+            parsed.hobbies = { today: [], completed: [], custom: [], shownPool: [] };
+          }
+          if (!Array.isArray(parsed.hobbies.today)) parsed.hobbies.today = [];
+          if (!Array.isArray(parsed.hobbies.completed)) parsed.hobbies.completed = [];
+          if (!Array.isArray(parsed.hobbies.custom)) {
+            parsed.hobbies.custom = Array.isArray(parsed.hobbies.customPool) ? parsed.hobbies.customPool : [];
+          }
+          if (!Array.isArray(parsed.hobbies.shownPool)) parsed.hobbies.shownPool = [];
+          return parsed;
+        }
+      } catch (e) {
+        console.error('Error cargando localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState(showToastMsg = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showToastMsg) showToast('Guardado ✨');
+      } catch (e) {
+        console.error('Error guardando en localStorage:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 1900);
+    }
+
+    // ==================== INICIALIZACIÓN ====================
+    function setupPwaAssets() {
+      try {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // Fondo degradado pastel rosado/melocotón suave
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, '#FDF8F5');
+        bgGrad.addColorStop(0.5, '#FFE4EA');
+        bgGrad.addColorStop(1, '#FDE2D8');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Halo suave central
+        const glow = ctx.createRadialGradient(256, 260, 30, 256, 260, 210);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        // Corazón central con relieve rosa pastel
+        ctx.save();
+        ctx.shadowColor = 'rgba(244, 63, 110, 0.28)';
+        ctx.shadowBlur = 28;
+        ctx.shadowOffsetY = 14;
+
+        const heartGrad = ctx.createLinearGradient(150, 150, 360, 370);
+        heartGrad.addColorStop(0, '#FDA4B8');
+        heartGrad.addColorStop(0.55, '#FB7192');
+        heartGrad.addColorStop(1, '#F43F6E');
+
+        ctx.beginPath();
+        const topY = 195;
+        ctx.moveTo(256, 375);
+        ctx.bezierCurveTo(256, 375, 128, 285, 128, 202);
+        ctx.bezierCurveTo(128, 150, 170, 124, 212, 136);
+        ctx.bezierCurveTo(234, 142, 248, 160, 256, topY);
+        ctx.bezierCurveTo(264, 160, 278, 142, 300, 136);
+        ctx.bezierCurveTo(342, 124, 384, 150, 384, 202);
+        ctx.bezierCurveTo(384, 285, 256, 375, 256, 375);
+        ctx.closePath();
+        ctx.fillStyle = heartGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Brillo interior sutil en el corazón
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(188, 185, 24, 12, -0.55, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.fill();
+        ctx.restore();
+
+        function drawSparkle(cx, cy, r, color) {
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r);
+          ctx.quadraticCurveTo(cx, cy, cx + r, cy);
+          ctx.quadraticCurveTo(cx, cy, cx, cy + r);
+          ctx.quadraticCurveTo(cx, cy, cx - r, cy);
+          ctx.quadraticCurveTo(cx, cy, cx, cy - r);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        drawSparkle(382, 130, 26, '#FBBF24');
+        drawSparkle(125, 138, 20, '#FFFFFF');
+        drawSparkle(400, 295, 18, '#FFFFFF');
+        drawSparkle(128, 325, 22, '#FBBF24');
+        drawSparkle(256, 98, 15, '#FDE68A');
+
+        const iconPngUrl = canvas.toDataURL('image/png');
+
+        const iconLink = document.getElementById('app-icon-link');
+        const appleLink = document.getElementById('apple-touch-icon-link');
+        if (iconLink) iconLink.href = iconPngUrl;
+        if (appleLink) appleLink.href = iconPngUrl;
+
+        const manifestData = {
+          name: 'Mi Espacio',
+          short_name: 'Mi Espacio',
+          description: 'Lifestyle Hub & Digital Planner personal',
+          start_url: window.location.href,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#FDF8F5',
+          theme_color: '#FDF8F5',
+          icons: [
+            {
+              src: iconPngUrl,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('manifest-link');
+        if (manifestLink) manifestLink.href = manifestUrl;
+      } catch (err) {
+        console.error('Error generando activos PWA:', err);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Garantizar síncronamente que Inicio sea la única pestaña activa antes de cualquier renderizado
+      switchTab('home');
+
+      setupPwaAssets();
+      if (window.lucide) lucide.createIcons();
+      injectStaticSvgs();
+      pickHobbySuggestions(false);
+      updateHeaderDate();
+      renderAll();
+
+      // Mostrar u ocultar pantalla de bloqueo PIN según configuración
+      const lockEl = document.getElementById('lock-screen');
+      if (state.settings.pinEnabled) {
+        lockEl.classList.remove('hidden');
+      } else {
+        lockEl.classList.add('hidden');
+      }
+    });
+
+    function injectStaticSvgs() {
+      const setSvg = (id, svg) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = svg;
+      };
+      setSvg('nav-svg-home', SVG_ART.nav.home);
+      setSvg('nav-svg-cycle', SVG_ART.nav.cycle);
+      setSvg('nav-svg-journal', SVG_ART.nav.journal);
+      setSvg('nav-svg-hobbies', SVG_ART.nav.hobbies);
+      setSvg('nav-svg-style', SVG_ART.nav.style);
+      setSvg('nav-svg-wishlist', SVG_ART.nav.wishlist);
+
+      setSvg('icon-subtab-diary', SVG_ART.book);
+      setSvg('icon-subtab-notes', SVG_ART.stickerDone);
+      setSvg('skincare-header-icon', SVG_ART.serum);
+      setSvg('icon-skin-sun', SVG_ART.sun);
+      setSvg('icon-skin-moon', SVG_ART.moon);
+      setSvg('home-hobby-icon', SVG_ART.palette);
+      setSvg('hobbies-done-header-sticker', SVG_ART.stickerDone);
+    }
+
+    function updateHeaderDate() {
+      const options = { weekday: 'long', day: 'numeric', month: 'long' };
+      const formatted = new Date().toLocaleDateString('es-ES', options);
+      document.getElementById('header-date').textContent = formatted;
+      document.getElementById('header-title').textContent = `Hola, ${state.settings.userName} ✨`;
+    }
+
+    function renderAll() {
+      updateHeaderDate();
+      renderHome();
+      renderCycle();
+      renderJournal();
+      renderStyle();
+      renderHobbies();
+      renderWishlist();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== NAVEGACIÓN ENTRE PESTAÑAS ====================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(el => {
+        el.classList.remove('is-active');
+        el.classList.add('hidden');
+        el.style.display = 'none';
+      });
+      const activePanel = document.getElementById(`tab-${tabName}`) || document.getElementById('tab-home');
+      if (activePanel) {
+        activePanel.classList.remove('hidden');
+        activePanel.classList.add('is-active');
+        activePanel.style.display = 'block';
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isSelected = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-blush-500', isSelected);
+        btn.classList.toggle('bg-blush-50', isSelected);
+        btn.classList.toggle('text-stone-400', !isSelected);
+      });
+
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) mainEl.scrollTop = 0;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== PANTALLA PIN ====================
+    function enterPinDigit(digit) {
+      if (enteredPin.length >= 4) return;
+      enteredPin += digit;
+      updatePinDots();
+
+      if (enteredPin.length === 4) {
+        if (enteredPin === state.settings.pin) {
+          setTimeout(() => unlockApp(), 150);
+        } else {
+          const dotsEl = document.getElementById('pin-dots');
+          dotsEl.classList.add('shake');
+          document.getElementById('pin-error').textContent = 'PIN incorrecto, intenta de nuevo';
+          setTimeout(() => {
+            dotsEl.classList.remove('shake');
+            enteredPin = '';
+            updatePinDots();
+          }, 500);
+        }
+      }
+    }
+
+    function deletePinDigit() {
+      enteredPin = enteredPin.slice(0, -1);
+      document.getElementById('pin-error').textContent = '';
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll('#pin-dots span');
+      dots.forEach((dot, idx) => {
+        if (idx < enteredPin.length) {
+          dot.classList.add('bg-blush-500', 'border-blush-500', 'scale-110');
+        } else {
+          dot.classList.remove('bg-blush-500', 'border-blush-500', 'scale-110');
+        }
+      });
+    }
+
+    function unlockApp() {
+      enteredPin = '';
+      updatePinDots();
+      document.getElementById('pin-error').textContent = '';
+      switchTab('home');
+      document.getElementById('lock-screen').classList.add('hidden');
+    }
+
+    function lockNow() {
+      enteredPin = '';
+      updatePinDots();
+      document.getElementById('lock-screen').classList.remove('hidden');
+    }
+
+    // ==================== 1. INICIO / RESUMEN ====================
+    function renderHome() {
+      document.getElementById('daily-quote').textContent = `"${QUOTES[state.quoteIndex % QUOTES.length]}"`;
+
+      const habitsContainer = document.getElementById('home-habits-list');
+      habitsContainer.innerHTML = '';
+      let completedCount = 0;
+
+      state.habits.forEach(h => {
+        if (h.done) completedCount++;
+        const illustration = SVG_ART[h.art] || SVG_ART.bottle;
+        const btn = document.createElement('button');
+        btn.onclick = () => toggleHabit(h.id);
+        btn.className = `group relative p-3 rounded-3xl border text-left flex items-center gap-2.5 transition-all duration-200 ${
+          h.done
+            ? 'bg-gradient-to-br from-blush-50/90 to-lavender-50/80 border-blush-200 shadow-2xs'
+            : 'bg-cream border-stone-200/70 hover:border-blush-200 hover:bg-white'
+        }`;
+        btn.innerHTML = `
+          <div class="relative w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+            h.done ? 'bg-white shadow-2xs border border-blush-100' : 'bg-white/90 border border-stone-100'
+          }">
+            ${illustration}
+            ${h.done ? `<span class="absolute -top-1.5 -right-1.5">${SVG_ART.stickerDone}</span>` : ''}
+          </div>
+          <div class="min-w-0 flex-1">
+            <span class="block text-xs font-semibold leading-snug ${
+              h.done ? 'text-blush-600' : 'text-stone-700'
+            }">${h.label}</span>
+            <span class="text-[10px] font-medium ${h.done ? 'text-blush-400' : 'text-stone-400'}">
+              ${h.done ? '¡Logrado! ✨' : 'Toca para marcar'}
+            </span>
+          </div>
+        `;
+        habitsContainer.appendChild(btn);
+      });
+
+      document.getElementById('habits-progress-text').textContent = `${completedCount}/${state.habits.length}`;
+      document.getElementById('water-count').textContent = state.waterGlasses;
+
+      // Renderizar 8 vasitos ilustrados interactivos
+      const glassesRow = document.getElementById('water-glasses-row');
+      glassesRow.innerHTML = '';
+      for (let i = 1; i <= 8; i++) {
+        const isFilled = i <= state.waterGlasses;
+        const gBtn = document.createElement('button');
+        gBtn.onclick = () => setWaterGlasses(i);
+        gBtn.title = `${i} vaso${i === 1 ? '' : 's'}`;
+        gBtn.className = 'p-0.5 rounded-xl focus:outline-none';
+        gBtn.innerHTML = isFilled ? SVG_ART.glassFull : SVG_ART.glassEmpty;
+        glassesRow.appendChild(gBtn);
+      }
+
+      // Resumen de Pasatiempos en Inicio
+      const homeHobbySummary = document.getElementById('home-hobbies-summary');
+      if (homeHobbySummary && state.hobbies) {
+        const todayCount = state.hobbies.today.length;
+        const doneCount = state.hobbies.completed.length;
+        homeHobbySummary.textContent = todayCount > 0
+          ? `${todayCount} elegido${todayCount === 1 ? '' : 's'} para hoy • ${doneCount} cumplido${doneCount === 1 ? '' : 's'}`
+          : `Toca para elegir un pasatiempo hoy • ${doneCount} cumplido${doneCount === 1 ? '' : 's'}`;
+      }
+
+      // Resumen de ciclo
+      const cycleInfo = calculateCyclePredictions();
+      document.getElementById('home-cycle-sub').textContent = cycleInfo.lastStartFormatted;
+      document.getElementById('home-cycle-main').textContent = cycleInfo.currentPhaseText;
+      document.getElementById('home-cycle-next').textContent = cycleInfo.daysUntilNextText;
+
+      // Vista previa Diario & Wishlist
+      const lastEntry = state.journal[0];
+      document.getElementById('home-last-journal').textContent = lastEntry
+        ? `${lastEntry.title}: ${lastEntry.body}`
+        : 'Aún no hay entradas. ¡Escribe la primera!';
+
+      const pendingWishes = state.wishlist.filter(w => !w.bought).length;
+      document.getElementById('home-wishlist-summary').textContent = `${pendingWishes} deseo${pendingWishes === 1 ? '' : 's'} pendiente${pendingWishes === 1 ? '' : 's'}`;
+    }
+
+    function nextQuote() {
+      state.quoteIndex = (state.quoteIndex + 1) % QUOTES.length;
+      saveState();
+      renderHome();
+    }
+
+    function toggleHabit(id) {
+      const habit = state.habits.find(h => h.id === id);
+      if (habit) {
+        habit.done = !habit.done;
+        saveState();
+        renderHome();
+      }
+    }
+
+    function updateWater(delta) {
+      state.waterGlasses = Math.max(0, Math.min(8, state.waterGlasses + delta));
+      saveState();
+      renderHome();
+    }
+
+    function setWaterGlasses(targetCount) {
+      state.waterGlasses = (state.waterGlasses === targetCount) ? targetCount - 1 : targetCount;
+      saveState();
+      renderHome();
+    }
+
+    // ==================== 2. MI CICLO MENSTRUAL ====================
+    function calculateCyclePredictions() {
+      const sorted = [...state.cycle.periodDays].sort();
+      if (sorted.length === 0) {
+        return {
+          lastStart: null,
+          lastStartFormatted: 'Marca los días de tu último periodo',
+          currentPhaseText: 'Sin registros aún',
+          daysUntilNextText: 'Toca para registrar',
+          nextPeriodStart: null,
+          predictedPeriodDays: [],
+          fertileDays: []
+        };
+      }
+
+      let lastStart = sorted[sorted.length - 1];
+      for (let i = sorted.length - 1; i >= 0; i--) {
+        const prevDay = addDays(sorted[i], -1);
+        if (!sorted.includes(prevDay)) {
+          lastStart = sorted[i];
+          break;
+        }
+      }
+
+      const cycleLen = Number(state.settings.cycleLength) || 28;
+      const nextPeriodStart = addDays(lastStart, cycleLen);
+
+      const predictedPeriodDays = [];
+      for (let i = 0; i < 5; i++) {
+        predictedPeriodDays.push(addDays(nextPeriodStart, i));
+      }
+
+      const ovulationDay = addDays(nextPeriodStart, -14);
+      const fertileDays = [];
+      for (let i = -3; i <= 1; i++) {
+        fertileDays.push(addDays(ovulationDay, i));
+      }
+
+      const todayStr = toDateStr(new Date());
+      const diffTime = new Date(todayStr) - new Date(lastStart);
+      const cycleDay = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+      const daysUntilNext = Math.ceil((new Date(nextPeriodStart) - new Date(todayStr)) / (1000 * 60 * 60 * 24));
+
+      let phase = 'Fase Folicular';
+      if (sorted.includes(todayStr) || (cycleDay >= 1 && cycleDay <= 5)) phase = 'Menstruación';
+      else if (fertileDays.includes(todayStr)) phase = 'Ventana Fértil ✨';
+      else if (cycleDay > 15) phase = 'Fase Lútea';
+
+      const formatShort = (dStr) => {
+        const [y, m, d] = dStr.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+      };
+
+      return {
+        lastStart,
+        lastStartFormatted: `Último inicio: ${formatShort(lastStart)}`,
+        currentPhaseText: cycleDay > 0 ? `Día ${cycleDay} • ${phase}` : phase,
+        daysUntilNextText: daysUntilNext > 0 ? `Próximo en ${daysUntilNext} días` : (daysUntilNext === 0 ? '¡Llega hoy!' : `Retraso de ${Math.abs(daysUntilNext)}d`),
+        nextPeriodStart,
+        nextPeriodFormatted: formatShort(nextPeriodStart),
+        fertileRangeFormatted: `${formatShort(fertileDays[0])} - ${formatShort(fertileDays[fertileDays.length - 1])}`,
+        predictedPeriodDays,
+        fertileDays
+      };
+    }
+
+    function renderCycle() {
+      const pred = calculateCyclePredictions();
+      document.getElementById('cycle-length-display').textContent = `${state.settings.cycleLength} días`;
+      document.getElementById('cycle-prediction-title').textContent = pred.nextPeriodStart
+        ? `Próximo periodo: ${pred.nextPeriodFormatted}`
+        : 'Marca tu último periodo';
+      document.getElementById('cycle-fertile-window').textContent = pred.nextPeriodStart
+        ? `Ventana fértil estimada: ${pred.fertileRangeFormatted}`
+        : 'Selecciona días en el calendario';
+
+      const year = calendarViewDate.getFullYear();
+      const month = calendarViewDate.getMonth();
+      const monthName = calendarViewDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+      document.getElementById('calendar-month-label').textContent = monthName;
+
+      const firstDayOfMonth = new Date(year, month, 1);
+      let startWeekday = firstDayOfMonth.getDay() - 1;
+      if (startWeekday < 0) startWeekday = 6;
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < startWeekday; i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      const todayStr = toDateStr(new Date());
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, month, d);
+        const dateStr = toDateStr(dateObj);
+
+        const isPeriod = state.cycle.periodDays.includes(dateStr);
+        const isPredicted = !isPeriod && pred.predictedPeriodDays.includes(dateStr);
+        const isFertile = !isPeriod && pred.fertileDays.includes(dateStr);
+        const isSelected = dateStr === selectedCycleDate;
+        const isToday = dateStr === todayStr;
+        const hasLog = Boolean(state.cycle.logs[dateStr]);
+
+        const btn = document.createElement('button');
+        btn.onclick = () => selectCycleDay(dateStr);
+
+        let bgClasses = 'bg-stone-50/70 text-stone-700 hover:bg-blush-50';
+        if (isPeriod) bgClasses = 'bg-blush-400 text-white font-bold shadow-2xs';
+        else if (isPredicted) bgClasses = 'bg-blush-50 text-blush-500 border border-dashed border-blush-300 font-semibold';
+        else if (isFertile) bgClasses = 'bg-lavender-100 text-lavender-500 font-semibold';
+
+        const ringClass = isSelected ? 'ring-2 ring-stone-800 ring-offset-1' : (isToday ? 'ring-1 ring-blush-400' : '');
+
+        btn.className = `h-9 rounded-xl text-xs flex flex-col items-center justify-center relative transition ${bgClasses} ${ringClass}`;
+        btn.innerHTML = `
+          <span>${d}</span>
+          ${hasLog ? `<span class="w-1 h-1 rounded-full ${isPeriod ? 'bg-white' : 'bg-stone-500'} absolute bottom-1"></span>` : ''}
+        `;
+        grid.appendChild(btn);
+      }
+
+      renderSelectedDayDetails();
+    }
+
+    function changeCalendarMonth(delta) {
+      calendarViewDate.setMonth(calendarViewDate.getMonth() + delta);
+      renderCycle();
+    }
+
+    function selectCycleDay(dateStr) {
+      selectedCycleDate = dateStr;
+      renderCycle();
+    }
+
+    function renderSelectedDayDetails() {
+      const [y, m, d] = selectedCycleDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const isToday = selectedCycleDate === toDateStr(new Date());
+      document.getElementById('selected-date-label').textContent = isToday
+        ? 'Hoy, ' + dateObj.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
+        : dateObj.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      const isPeriod = state.cycle.periodDays.includes(selectedCycleDate);
+      const toggleBtn = document.getElementById('toggle-period-day-btn');
+      if (isPeriod) {
+        toggleBtn.textContent = '✓ Día de Periodo';
+        toggleBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-blush-500 text-white transition';
+      } else {
+        toggleBtn.textContent = '+ Marcar Periodo';
+        toggleBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-blush-50 text-blush-500 hover:bg-blush-100 transition';
+      }
+
+      const dayLog = state.cycle.logs[selectedCycleDate] || { mood: '', symptoms: [] };
+
+      const moodContainer = document.getElementById('mood-selector');
+      moodContainer.innerHTML = '';
+      MOODS.forEach(m => {
+        const active = dayLog.mood === m.id;
+        const btn = document.createElement('button');
+        btn.onclick = () => setDayMood(m.id);
+        btn.className = `py-2 rounded-2xl border flex flex-col items-center gap-1 transition ${
+          active ? 'bg-blush-50 border-blush-400 scale-105 shadow-2xs' : 'bg-cream border-stone-100 hover:border-blush-200'
+        }`;
+        btn.innerHTML = `
+          <span>${SVG_ART.moods[m.id] || ''}</span>
+          <span class="text-[10px] font-semibold text-stone-600">${m.label}</span>
+        `;
+        moodContainer.appendChild(btn);
+      });
+
+      const sympContainer = document.getElementById('symptoms-selector');
+      sympContainer.innerHTML = '';
+      SYMPTOMS.forEach(sym => {
+        const active = dayLog.symptoms.includes(sym);
+        const btn = document.createElement('button');
+        btn.onclick = () => toggleDaySymptom(sym);
+        btn.className = `px-3 py-1.5 rounded-full text-[11px] font-medium border transition ${
+          active
+            ? 'bg-lavender-500 text-white border-lavender-500'
+            : 'bg-cream text-stone-600 border-stone-200/80 hover:border-lavender-300'
+        }`;
+        btn.textContent = sym;
+        sympContainer.appendChild(btn);
+      });
+    }
+
+    function toggleSelectedDatePeriod() {
+      const idx = state.cycle.periodDays.indexOf(selectedCycleDate);
+      if (idx > -1) {
+        state.cycle.periodDays.splice(idx, 1);
+      } else {
+        state.cycle.periodDays.push(selectedCycleDate);
+      }
+      saveState(true);
+      renderCycle();
+      renderHome();
+    }
+
+    function setDayMood(moodId) {
+      if (!state.cycle.logs[selectedCycleDate]) {
+        state.cycle.logs[selectedCycleDate] = { mood: '', symptoms: [] };
+      }
+      state.cycle.logs[selectedCycleDate].mood = moodId;
+      saveState();
+      renderCycle();
+    }
+
+    function toggleDaySymptom(sym) {
+      if (!state.cycle.logs[selectedCycleDate]) {
+        state.cycle.logs[selectedCycleDate] = { mood: '', symptoms: [] };
+      }
+      const list = state.cycle.logs[selectedCycleDate].symptoms;
+      const idx = list.indexOf(sym);
+      if (idx > -1) list.splice(idx, 1);
+      else list.push(sym);
+      saveState();
+      renderCycle();
+    }
+
+    // ==================== 3. DIARIO & NOTAS ====================
+    function switchJournalSubtab(sub) {
+      const isDiary = sub === 'diary';
+      document.getElementById('journal-diary-view').classList.toggle('hidden', !isDiary);
+      document.getElementById('journal-notes-view').classList.toggle('hidden', isDiary);
+
+      document.getElementById('subtab-diary-btn').className = isDiary
+        ? 'flex-1 py-2 rounded-xl text-xs font-bold bg-white text-stone-800 shadow-2xs transition flex items-center justify-center gap-1.5'
+        : 'flex-1 py-2 rounded-xl text-xs font-bold text-stone-500 transition flex items-center justify-center gap-1.5';
+
+      document.getElementById('subtab-notes-btn').className = !isDiary
+        ? 'flex-1 py-2 rounded-xl text-xs font-bold bg-white text-stone-800 shadow-2xs transition flex items-center justify-center gap-1.5'
+        : 'flex-1 py-2 rounded-xl text-xs font-bold text-stone-500 transition flex items-center justify-center gap-1.5';
+    }
+
+    function renderJournal() {
+      const entriesContainer = document.getElementById('journal-entries-list');
+      entriesContainer.innerHTML = '';
+
+      if (state.journal.length === 0) {
+        entriesContainer.innerHTML = `<p class="text-center text-xs text-stone-400 py-6">Tu diario está listo para tu primera historia ✨</p>`;
+      } else {
+        const moodLabels = {
+          happy: 'Radiante y Feliz',
+          energetic: 'Inspirada',
+          calm: 'En Paz',
+          sensitive: 'Sensible',
+          tired: 'Con Sueño'
+        };
+        state.journal.forEach(entry => {
+          const [y, m, d] = entry.date.split('-').map(Number);
+          const dateLabel = new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+          const moodSvg = SVG_ART.moods[entry.mood] || SVG_ART.moods.happy;
+          const moodText = moodLabels[entry.mood] || 'Inspirada';
+
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-3xl bg-white border border-stone-100 shadow-xs space-y-2';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-lavender-50 flex items-center justify-center shrink-0">
+                  ${moodSvg}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-semibold text-lavender-500 bg-lavender-50 px-2 py-0.5 rounded-full">${moodText}</span>
+                    <span class="text-[11px] text-stone-400">${dateLabel}</span>
+                  </div>
+                  <h4 class="font-serif text-base text-stone-800 mt-0.5">${escapeHtml(entry.title)}</h4>
+                </div>
+              </div>
+              <button onclick="deleteJournalEntry('${entry.id}')" class="text-stone-300 hover:text-red-400 p-1 transition" title="Eliminar">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <p class="text-xs text-stone-600 leading-relaxed whitespace-pre-line">${escapeHtml(entry.body)}</p>
+          `;
+          entriesContainer.appendChild(card);
+        });
+      }
+
+      const notesContainer = document.getElementById('quick-notes-list');
+      notesContainer.innerHTML = '';
+
+      state.quickNotes.forEach(note => {
+        const item = document.createElement('div');
+        item.className = 'p-3.5 rounded-2xl bg-white border border-stone-100 flex items-center justify-between gap-3';
+        item.innerHTML = `
+          <button onclick="toggleQuickNote('${note.id}')" class="flex items-center gap-2.5 text-left flex-1">
+            <span class="w-5 h-5 rounded-lg border flex items-center justify-center text-xs ${
+              note.done ? 'bg-amber-400 border-amber-400 text-white' : 'border-stone-300'
+            }">${note.done ? '✓' : ''}</span>
+            <span class="text-xs ${note.done ? 'line-through text-stone-400' : 'text-stone-700 font-medium'}">${escapeHtml(note.text)}</span>
+          </button>
+          <button onclick="deleteQuickNote('${note.id}')" class="text-stone-300 hover:text-red-400 p-1">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        notesContainer.appendChild(item);
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function addJournalEntry() {
+      const title = document.getElementById('journal-title-input').value.trim();
+      const body = document.getElementById('journal-body-input').value.trim();
+      const mood = document.getElementById('journal-mood-input').value;
+
+      if (!title && !body) {
+        showToast('Escribe un título o pensamiento primero 💭');
+        return;
+      }
+
+      state.journal.unshift({
+        id: 'j_' + Date.now(),
+        date: toDateStr(new Date()),
+        title: title || 'Nota del día',
+        mood,
+        body
+      });
+
+      document.getElementById('journal-title-input').value = '';
+      document.getElementById('journal-body-input').value = '';
+      saveState(true);
+      renderJournal();
+      renderHome();
+    }
+
+    function deleteJournalEntry(id) {
+      state.journal = state.journal.filter(j => j.id !== id);
+      saveState(true);
+      renderJournal();
+      renderHome();
+    }
+
+    function addQuickNote() {
+      const input = document.getElementById('quick-note-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      state.quickNotes.unshift({
+        id: 'n_' + Date.now(),
+        text,
+        done: false
+      });
+      input.value = '';
+      saveState(true);
+      renderJournal();
+    }
+
+    function toggleQuickNote(id) {
+      const note = state.quickNotes.find(n => n.id === id);
+      if (note) {
+        note.done = !note.done;
+        saveState();
+        renderJournal();
+      }
+    }
+
+    function deleteQuickNote(id) {
+      state.quickNotes = state.quickNotes.filter(n => n.id !== id);
+      saveState();
+      renderJournal();
+    }
+
+    // ==================== 4. ESTILO & OUTFITS ====================
+    function switchSkincareMode(mode) {
+      state.skincare.mode = mode;
+      saveState();
+      renderStyle();
+    }
+
+    function renderStyle() {
+      const isAm = state.skincare.mode === 'am';
+      document.getElementById('skincare-am-btn').className = isAm
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-amber-600 shadow-2xs flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-stone-500 flex items-center gap-1';
+      document.getElementById('skincare-pm-btn').className = !isAm
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-lavender-500 shadow-2xs flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-stone-500 flex items-center gap-1';
+
+      const stepsContainer = document.getElementById('skincare-steps-list');
+      stepsContainer.innerHTML = '';
+      const steps = state.skincare[state.skincare.mode];
+
+      steps.forEach((step, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between p-2.5 rounded-2xl bg-cream border border-stone-100';
+        row.innerHTML = `
+          <button onclick="toggleSkincareStep('${step.id}')" class="flex items-center gap-2.5 flex-1 text-left">
+            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${
+              step.done ? 'bg-blush-400 text-white' : 'bg-white border border-blush-200 text-blush-400'
+            }">${step.done ? '✓' : idx + 1}</span>
+            <span class="text-xs ${step.done ? 'line-through text-stone-400' : 'text-stone-700 font-medium'}">${escapeHtml(step.text)}</span>
+          </button>
+          <button onclick="deleteSkincareStep('${step.id}')" class="text-stone-300 hover:text-red-400 px-1">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        stepsContainer.appendChild(row);
+      });
+
+      const outfitsGrid = document.getElementById('outfits-grid');
+      outfitsGrid.innerHTML = '';
+
+      state.outfits.forEach(item => {
+        const artSvg = SVG_ART.outfits[item.art] || SVG_ART.outfits.dress;
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-cream border border-lavender-100 flex items-start gap-3';
+        card.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl bg-white border border-lavender-100 flex items-center justify-center shrink-0">
+            ${artSvg}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold text-lavender-500 bg-lavender-50 px-2 py-0.5 rounded-full">${escapeHtml(item.category)}</span>
+              <button onclick="deleteOutfit('${item.id}')" class="text-stone-300 hover:text-red-400">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <h4 class="text-xs font-bold text-stone-800 mt-1">${escapeHtml(item.title)}</h4>
+            <p class="text-[11px] text-stone-500 mt-0.5 leading-relaxed">${escapeHtml(item.desc)}</p>
+          </div>
+        `;
+        outfitsGrid.appendChild(card);
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleSkincareStep(id) {
+      const list = state.skincare[state.skincare.mode];
+      const step = list.find(s => s.id === id);
+      if (step) {
+        step.done = !step.done;
+        saveState();
+        renderStyle();
+      }
+    }
+
+    function addSkincareStep() {
+      const input = document.getElementById('new-skincare-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.skincare[state.skincare.mode].push({
+        id: 's_' + Date.now(),
+        text,
+        done: false
+      });
+      input.value = '';
+      saveState(true);
+      renderStyle();
+    }
+
+    function deleteSkincareStep(id) {
+      state.skincare[state.skincare.mode] = state.skincare[state.skincare.mode].filter(s => s.id !== id);
+      saveState();
+      renderStyle();
+    }
+
+    function toggleOutfitForm() {
+      document.getElementById('outfit-form').classList.toggle('hidden');
+    }
+
+    function addOutfitIdea() {
+      const title = document.getElementById('outfit-title').value.trim();
+      const category = document.getElementById('outfit-category').value;
+      const art = document.getElementById('outfit-icon-type').value || 'dress';
+      const desc = document.getElementById('outfit-desc').value.trim();
+
+      if (!title) {
+        showToast('Ponle un nombre a tu idea de look ✨');
+        return;
+      }
+
+      state.outfits.unshift({
+        id: 'o_' + Date.now(),
+        title,
+        category,
+        art,
+        desc: desc || 'Combinación guardada en mi armario virtual.'
+      });
+
+      document.getElementById('outfit-title').value = '';
+      document.getElementById('outfit-desc').value = '';
+      toggleOutfitForm();
+      saveState(true);
+      renderStyle();
+    }
+
+    function deleteOutfit(id) {
+      state.outfits = state.outfits.filter(o => o.id !== id);
+      saveState();
+      renderStyle();
+    }
+
+    // ==================== 5. PASATIEMPOS ====================
+    function getFullHobbyPool() {
+      const customItems = Array.isArray(state.hobbies.custom) ? state.hobbies.custom : [];
+      return [...customItems, ...HOBBY_CATALOG];
+    }
+
+    function pickHobbySuggestions(avoidPrevious = true) {
+      const allFiltered = getFullHobbyPool().filter(item =>
+        currentHobbyCategory === 'Todos' || item.category === currentHobbyCategory
+      );
+
+      if (!Array.isArray(state.hobbies.shownPool)) {
+        state.hobbies.shownPool = [];
+      }
+
+      let pool = allFiltered;
+      if (avoidPrevious && allFiltered.length > 5) {
+        const shownSet = new Set(state.hobbies.shownPool);
+        const unseen = allFiltered.filter(item => !shownSet.has(item.id));
+        if (unseen.length >= 5) {
+          pool = unseen;
+        } else {
+          // Reiniciar ciclo de vistas evitando las actuales inmediatas
+          const prevIds = new Set(currentHobbySuggestions.map(s => s.id));
+          state.hobbies.shownPool = [...prevIds];
+          const fresh = allFiltered.filter(item => !prevIds.has(item.id));
+          pool = fresh.length >= 5 ? fresh : allFiltered;
+        }
+      }
+
+      // Mezcla aleatoria Fisher-Yates
+      const shuffled = [...pool];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      currentHobbySuggestions = shuffled.slice(0, 5);
+      currentHobbySuggestions.forEach(item => {
+        if (!state.hobbies.shownPool.includes(item.id)) {
+          state.hobbies.shownPool.push(item.id);
+        }
+      });
+    }
+
+    function reloadHobbySuggestions() {
+      const icon = document.getElementById('reload-hobbies-icon');
+      if (icon) {
+        icon.classList.remove('animate-spin-once');
+        void icon.offsetWidth;
+        icon.classList.add('animate-spin-once');
+      }
+      pickHobbySuggestions(true);
+      saveState();
+      renderHobbies();
+      showToast('Nuevas ideas cargadas ✨');
+    }
+
+    function filterHobbyCatalog(category) {
+      currentHobbyCategory = category;
+      document.querySelectorAll('.hobby-cat-btn').forEach(btn => {
+        const isSelected = btn.textContent.trim() === category;
+        btn.className = isSelected
+          ? 'hobby-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-stone-800 text-white shrink-0'
+          : 'hobby-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cream text-stone-600 border border-stone-200 shrink-0';
+      });
+      pickHobbySuggestions(false);
+      renderHobbies();
+    }
+
+    function toggleCustomHobbyForm() {
+      const form = document.getElementById('custom-hobby-form');
+      if (form) form.classList.toggle('hidden');
+    }
+
+    function addCustomHobbyToday() {
+      const titleInput = document.getElementById('custom-hobby-title');
+      const categoryInput = document.getElementById('custom-hobby-category');
+      const durationInput = document.getElementById('custom-hobby-duration');
+      if (!titleInput || !categoryInput || !durationInput) return;
+
+      const title = titleInput.value.trim();
+      if (!title) {
+        showToast('Escribe el nombre del pasatiempo 🎨');
+        return;
+      }
+
+      const catArtMap = {
+        Creativo: 'palette',
+        Relax: 'teacup',
+        Bienestar: 'fitness',
+        Hogar: 'plant',
+        Cultura: 'book'
+      };
+      const category = categoryInput.value;
+      const duration = durationInput.value.trim() || '30 min';
+      const art = catArtMap[category] || 'palette';
+      const customId = 'hbc_' + Date.now();
+
+      // Guardar también en custom para futuras recargas
+      state.hobbies.custom.unshift({
+        id: customId,
+        title,
+        category,
+        duration,
+        art
+      });
+
+      // Agregar a Elegidos para Hoy
+      state.hobbies.today.unshift({
+        id: 'ht_' + Date.now(),
+        catalogId: customId,
+        title,
+        category,
+        duration,
+        art,
+        addedDate: toDateStr(new Date())
+      });
+
+      titleInput.value = '';
+      toggleCustomHobbyForm();
+      saveState();
+      renderHobbies();
+      renderHome();
+      showToast('¡Añadido a tus pasatiempos de hoy! ✨');
+    }
+
+    function selectHobbyForToday(catalogId) {
+      const item = getFullHobbyPool().find(h => h.id === catalogId);
+      if (!item) return;
+
+      const alreadyToday = state.hobbies.today.some(h => h.catalogId === catalogId || h.title === item.title);
+      if (alreadyToday) {
+        showToast('Ya elegiste este pasatiempo para hoy 💖');
+        return;
+      }
+
+      state.hobbies.today.unshift({
+        id: 'ht_' + Date.now(),
+        catalogId: item.id,
+        title: item.title,
+        category: item.category,
+        duration: item.duration,
+        art: item.art,
+        addedDate: toDateStr(new Date())
+      });
+
+      saveState();
+      renderHobbies();
+      renderHome();
+      showToast('¡Elegido para disfrutar hoy! 🌸');
+    }
+
+    function completeTodayHobby(todayId) {
+      const idx = state.hobbies.today.findIndex(h => h.id === todayId);
+      if (idx === -1) return;
+
+      const [hobby] = state.hobbies.today.splice(idx, 1);
+      state.hobbies.completed.unshift({
+        id: 'hc_' + Date.now(),
+        catalogId: hobby.catalogId,
+        title: hobby.title,
+        category: hobby.category,
+        duration: hobby.duration,
+        art: hobby.art,
+        completedDate: toDateStr(new Date())
+      });
+
+      saveState();
+      renderHobbies();
+      renderHome();
+      showToast('¡Pasatiempo cumplido! Qué lindo momento ✨');
+    }
+
+    function removeTodayHobby(todayId) {
+      state.hobbies.today = state.hobbies.today.filter(h => h.id !== todayId);
+      saveState();
+      renderHobbies();
+      renderHome();
+    }
+
+    function repeatCompletedHobbyToday(completedId) {
+      const item = state.hobbies.completed.find(h => h.id === completedId);
+      if (!item) return;
+
+      const alreadyToday = state.hobbies.today.some(h => h.title === item.title);
+      if (alreadyToday) {
+        showToast('Ya está en tu lista de hoy 💖');
+        return;
+      }
+
+      state.hobbies.today.unshift({
+        id: 'ht_' + Date.now(),
+        catalogId: item.catalogId,
+        title: item.title,
+        category: item.category,
+        duration: item.duration,
+        art: item.art,
+        addedDate: toDateStr(new Date())
+      });
+
+      saveState();
+      renderHobbies();
+      renderHome();
+      showToast('¡Agregado de nuevo para hoy! ✨');
+    }
+
+    function deleteCompletedHobby(completedId) {
+      state.hobbies.completed = state.hobbies.completed.filter(h => h.id !== completedId);
+      saveState();
+      renderHobbies();
+      renderHome();
+    }
+
+    function renderHobbies() {
+      const todayList = state.hobbies.today || [];
+      const completedList = state.hobbies.completed || [];
+
+      const badgeEl = document.getElementById('hobbies-completed-badge');
+      const todayCountEl = document.getElementById('hobbies-today-count');
+      const donePillEl = document.getElementById('hobbies-done-count-pill');
+
+      if (badgeEl) badgeEl.textContent = completedList.length;
+      if (todayCountEl) todayCountEl.textContent = `${todayList.length} hoy`;
+      if (donePillEl) donePillEl.textContent = `${completedList.length} logrado${completedList.length === 1 ? '' : 's'}`;
+
+      // 1. Elegidos para Hoy
+      const todayContainer = document.getElementById('hobbies-today-list');
+      if (todayContainer) {
+        todayContainer.innerHTML = '';
+        if (todayList.length === 0) {
+          todayContainer.innerHTML = `
+            <div class="p-4 rounded-2xl bg-cream border border-dashed border-blush-200 text-center">
+              <p class="text-xs font-medium text-stone-500">Aún no has marcado ningún pasatiempo para hoy</p>
+              <p class="text-[11px] text-stone-400 mt-0.5">Elige uno de las sugerencias de abajo y regálate ese momento ✨</p>
+            </div>
+          `;
+        } else {
+          todayList.forEach(item => {
+            const artSvg = SVG_ART[item.art] || SVG_ART.palette;
+            const card = document.createElement('div');
+            card.className = 'p-3 rounded-2xl bg-gradient-to-r from-blush-50/80 to-cream border border-blush-200/80 flex items-center justify-between gap-2.5';
+            card.innerHTML = `
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="w-10 h-10 rounded-2xl bg-white border border-blush-100 flex items-center justify-center shrink-0">
+                  ${artSvg}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold text-blush-500 bg-white px-2 py-0.5 rounded-full">${escapeHtml(item.category)}</span>
+                    <span class="text-[10px] text-stone-400">${escapeHtml(item.duration)}</span>
+                  </div>
+                  <h4 class="text-xs font-bold text-stone-800 mt-1 leading-snug">${escapeHtml(item.title)}</h4>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="completeTodayHobby('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-sage-500 hover:opacity-90 active:scale-95 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1" title="Marcar como cumplido">
+                  <span>✓</span> Cumplido
+                </button>
+                <button onclick="removeTodayHobby('${item.id}')" class="p-1.5 rounded-xl text-stone-300 hover:text-red-400 transition" title="Quitar de hoy">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+            todayContainer.appendChild(card);
+          });
+        }
+      }
+
+      // 2. Explorar Ideas de Pasatiempos (Catálogo recargable)
+      const catalogContainer = document.getElementById('hobbies-catalog-list');
+      if (catalogContainer) {
+        catalogContainer.innerHTML = '';
+        const activeTodayTitles = new Set(todayList.map(h => h.title));
+
+        currentHobbySuggestions.forEach(sug => {
+          const artSvg = SVG_ART[sug.art] || SVG_ART.palette;
+          const isSelectedToday = activeTodayTitles.has(sug.title);
+
+          const row = document.createElement('div');
+          row.className = `p-3 rounded-2xl border flex items-center justify-between gap-2.5 transition ${
+            isSelectedToday
+              ? 'bg-blush-50/40 border-blush-200'
+              : 'bg-cream border-stone-100 hover:border-lavender-200 hover:bg-white'
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-2xl bg-white border border-stone-100 flex items-center justify-center shrink-0">
+                ${artSvg}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-semibold text-lavender-500 bg-lavender-50 px-2 py-0.5 rounded-full">${escapeHtml(sug.category)}</span>
+                  <span class="text-[10px] text-stone-400">${escapeHtml(sug.duration)}</span>
+                </div>
+                <h4 class="text-xs font-semibold text-stone-700 mt-1 leading-snug">${escapeHtml(sug.title)}</h4>
+              </div>
+            </div>
+            <button onclick="selectHobbyForToday('${sug.id}')" ${isSelectedToday ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition ${
+              isSelectedToday
+                ? 'bg-blush-100 text-blush-500 cursor-default'
+                : 'bg-white border border-lavender-200 text-lavender-500 hover:bg-lavender-500 hover:text-white active:scale-95 shadow-2xs'
+            }">
+              ${isSelectedToday ? 'Elegido ✓' : '+ Hacer hoy'}
+            </button>
+          `;
+          catalogContainer.appendChild(row);
+        });
+      }
+
+      // 3. Pasatiempos Cumplidos
+      const completedContainer = document.getElementById('hobbies-completed-list');
+      if (completedContainer) {
+        completedContainer.innerHTML = '';
+        if (completedList.length === 0) {
+          completedContainer.innerHTML = `
+            <p class="text-center text-xs text-stone-400 py-4">Aquí aparecerán todos los pasatiempos que vayas cumpliendo 🌟</p>
+          `;
+        } else {
+          completedList.forEach(item => {
+            const [y, m, d] = item.completedDate.split('-').map(Number);
+            const dateLabel = new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+
+            const row = document.createElement('div');
+            row.className = 'p-3 rounded-2xl bg-sage-50/60 border border-sage-100 flex items-center justify-between gap-2.5';
+            row.innerHTML = `
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <span class="shrink-0">${SVG_ART.stickerDone}</span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold text-sage-500 bg-white px-2 py-0.5 rounded-full">Cumplido • ${dateLabel}</span>
+                    <span class="text-[10px] text-stone-400">${escapeHtml(item.category)}</span>
+                  </div>
+                  <h4 class="text-xs font-semibold text-stone-700 mt-1 truncate">${escapeHtml(item.title)}</h4>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="repeatCompletedHobbyToday('${item.id}')" class="px-2 py-1 rounded-lg bg-white border border-stone-200 text-[10px] font-semibold text-stone-600 hover:border-blush-300 hover:text-blush-500 transition" title="Volver a hacer hoy">
+                  Repetir hoy
+                </button>
+                <button onclick="deleteCompletedHobby('${item.id}')" class="p-1 text-stone-300 hover:text-red-400 transition" title="Eliminar del historial">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+            completedContainer.appendChild(row);
+          });
+        }
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== 6. WISHLIST ====================
+    function toggleWishlistForm() {
+      document.getElementById('wishlist-form').classList.toggle('hidden');
+    }
+
+    function filterWishlist(cat) {
+      currentWishlistFilter = cat;
+      document.querySelectorAll('.wish-filter-btn').forEach(btn => {
+        const label = btn.textContent.trim();
+        const active =
+          label === cat ||
+          (cat === 'Maquillaje / Skin' && label === 'Beauty') ||
+          (cat === 'Comprados' && label === 'Cumplidos');
+        btn.className = active
+          ? 'wish-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-800 text-white shrink-0'
+          : 'wish-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-600 border border-stone-200 shrink-0';
+      });
+      renderWishlist();
+    }
+
+    function renderWishlist() {
+      const pending = state.wishlist.filter(w => !w.bought);
+      const total = pending.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+
+      document.getElementById('wishlist-total-price').textContent = `$${total.toFixed(2)}`;
+      document.getElementById('wishlist-count-label').textContent = `${pending.length} artículo${pending.length === 1 ? '' : 's'} por cumplir`;
+
+      const listEl = document.getElementById('wishlist-items-list');
+      listEl.innerHTML = '';
+
+      let filtered = state.wishlist;
+      if (currentWishlistFilter === 'Comprados') {
+        filtered = state.wishlist.filter(w => w.bought);
+      } else if (currentWishlistFilter !== 'Todos') {
+        filtered = state.wishlist.filter(w => w.category === currentWishlistFilter && !w.bought);
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-xs text-stone-400 py-8">No hay artículos en esta vista ✨</p>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-3xl border flex items-center justify-between gap-3 transition ${
+          item.bought ? 'bg-stone-50 border-stone-100 opacity-75' : 'bg-white border-blush-100 shadow-2xs'
+        }`;
+        card.innerHTML = `
+          <button onclick="toggleWishBought('${item.id}')" class="w-7 h-7 rounded-full border flex items-center justify-center shrink-0 transition ${
+            item.bought ? 'border-transparent' : 'border-blush-300 hover:bg-blush-50'
+          }">
+            ${item.bought ? SVG_ART.stickerDone : ''}
+          </button>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-semibold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">${escapeHtml(item.category)}</span>
+              ${item.bought ? '<span class="text-[10px] font-bold text-sage-500">¡Cumplido!</span>' : ''}
+            </div>
+            <h4 class="text-xs font-bold text-stone-800 mt-1 truncate ${item.bought ? 'line-through text-stone-400' : ''}">${escapeHtml(item.name)}</h4>
+            ${item.note ? `<p class="text-[11px] text-stone-400 truncate">${escapeHtml(item.note)}</p>` : ''}
+          </div>
+
+          <div class="text-right shrink-0 flex flex-col items-end gap-1">
+            <span class="text-xs font-bold text-blush-500">$${Number(item.price || 0).toFixed(2)}</span>
+            <button onclick="deleteWishItem('${item.id}')" class="text-stone-300 hover:text-red-400 p-0.5">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function addWishlistItem() {
+      const name = document.getElementById('wish-name').value.trim();
+      const category = document.getElementById('wish-category').value;
+      const price = parseFloat(document.getElementById('wish-price').value) || 0;
+      const note = document.getElementById('wish-note').value.trim();
+
+      if (!name) {
+        showToast('Escribe el nombre del artículo 🛍️');
+        return;
+      }
+
+      state.wishlist.unshift({
+        id: 'w_' + Date.now(),
+        name,
+        category,
+        price,
+        note,
+        bought: false
+      });
+
+      document.getElementById('wish-name').value = '';
+      document.getElementById('wish-price').value = '';
+      document.getElementById('wish-note').value = '';
+      toggleWishlistForm();
+      saveState(true);
+      renderWishlist();
+      renderHome();
+    }
+
+    function toggleWishBought(id) {
+      const item = state.wishlist.find(w => w.id === id);
+      if (item) {
+        item.bought = !item.bought;
+        saveState(true);
+        renderWishlist();
+        renderHome();
+      }
+    }
+
+    function deleteWishItem(id) {
+      state.wishlist = state.wishlist.filter(w => w.id !== id);
+      saveState();
+      renderWishlist();
+      renderHome();
+    }
+
+    // ==================== AJUSTES Y UTILIDADES ====================
+    function openSettingsModal() {
+      document.getElementById('setting-name').value = state.settings.userName;
+      document.getElementById('setting-cycle-len').value = state.settings.cycleLength;
+      document.getElementById('setting-pin').value = state.settings.pin;
+      document.getElementById('setting-pin-enabled').checked = state.settings.pinEnabled;
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      const name = document.getElementById('setting-name').value.trim() || 'Bella';
+      const cycleLen = parseInt(document.getElementById('setting-cycle-len').value, 10) || 28;
+      const pinInput = document.getElementById('setting-pin').value.trim();
+      const pinEnabled = document.getElementById('setting-pin-enabled').checked;
+
+      if (!/^\d{4}$/.test(pinInput)) {
+        showToast('El PIN debe tener exactamente 4 números');
+        return;
+      }
+
+      state.settings.userName = name;
+      state.settings.cycleLength = Math.max(20, Math.min(45, cycleLen));
+      state.settings.pin = pinInput;
+      state.settings.pinEnabled = pinEnabled;
+
+      saveState(true);
+      closeSettingsModal();
+      renderAll();
+    }
+
+    function resetDemoData() {
+      state = getDefaultState();
+      pickHobbySuggestions(false);
+      saveState(true);
+      closeSettingsModal();
+      renderAll();
+    }
+
+    // Protección básica contra inyección HTML en textos del usuario
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
